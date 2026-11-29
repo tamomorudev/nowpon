@@ -1,0 +1,443 @@
+html { scroll-behavior: smooth; }
+a { color: inherit; text-underline-offset: 4px; }
+a:focus-visible { outline-offset: 5px; }
+.site-header { border-color: var(--site-color-brand); }
+.brand { text-decoration: none; }
+.nav { display: flex; align-items: center; gap: 22px; font-size: var(--lp-nav-size); font-weight: 700; white-space: nowrap; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.nav .cta { display: inline-flex; align-items: center; min-height: var(--lp-header-action-height); padding: 8px 16px; border: 1px solid var(--site-color-brand); background: var(--site-color-brand); border-radius: 4px; line-height: 1.5; }
+section { scroll-margin-top: 16px; }
+.store-intro { --intro-paper: #fcf9f5; background: var(--intro-paper); }
+.store-intro__inner {
+  display: grid;
+  grid-template-areas: "copy scene" "offer scene";
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  gap: clamp(18px, 1.8vw, 30px) clamp(14px, 1.8vw, 32px);
+  padding: clamp(32px, 3.2vw, 58px) var(--lp-hero-gutter);
+}
+.store-intro__copy { grid-area: copy; align-self: end; }
+.store-intro h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 4.5vw, 5rem);
+  line-height: 1.24;
+  letter-spacing: -.055em;
+}
+.store-intro__lead { color: #664831; font-size: .79em; font-weight: 700; letter-spacing: -.035em; }
+.store-intro__accent { position: relative; display: inline-block; }
+/* 「来店」の筆線は、曲線の高さに線の太さを足して描く。 */
+.store-intro__accent::after {
+  box-sizing: content-box;
+  position: absolute;
+  inset: auto -.045em -.095em;
+  height: .12em;
+  border-top: .065em solid #c49650;
+  border-radius: 50%;
+  transform: rotate(-2deg);
+  content: "";
+}
+.store-intro__description {
+  margin: clamp(17px, 1.8vw, 30px) 0 0;
+  color: #59493d;
+  font-size: clamp(1rem, 1.4vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 並木道の右手の入口と時刻券を、イラストの幅に合わせて結ぶ。 */
+.store-intro__scene {
+  --ticket-ink: #b6833c;
+  --door-x: 82.4%;
+  --door-y: 68.8%;
+  --ticket-x: 18%;
+  --ticket-y: min(88%, calc(100% - 34px));
+  grid-area: scene;
+  align-self: center;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1536 / 1056;
+  margin: 0;
+  background: var(--intro-paper);
+}
+.store-intro__art {
+  position: absolute;
+  inset: 0 0 auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+.store-intro__scene::before, .store-intro__scene::after {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 1;
+  top: var(--door-y);
+  pointer-events: none;
+}
+.store-intro__scene::before {
+  left: calc(var(--ticket-x) + 18%);
+  right: calc(100% - var(--door-x));
+  bottom: calc(100% - var(--ticket-y));
+  border: 0 solid var(--ticket-ink);
+  border-width: 0 clamp(2px, .56cqi, 4px) clamp(2px, .56cqi, 4px) 0;
+  border-bottom-right-radius: 78% 100%;
+  filter: drop-shadow(0 1px 0 #fffaf0);
+}
+.store-intro__scene::after {
+  left: var(--door-x);
+  width: clamp(10px, 2.5cqi, 18px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: clamp(2px, .54cqi, 4px) solid var(--ticket-ink);
+  border-radius: 50%;
+  background: #fff9eb;
+  box-shadow: 0 0 0 1.5px #fff9eb;
+}
+.store-intro__ticket {
+  position: absolute;
+  z-index: 2;
+  top: var(--ticket-y);
+  left: var(--ticket-x);
+  width: clamp(106px, 27.5%, 199px);
+  padding: clamp(4px, 1.15cqi, 9px) clamp(5px, 1.1cqi, 9px) clamp(4px, 1.15cqi, 9px) clamp(13px, 3.8cqi, 30px);
+  transform: translateY(-50%) rotate(-6deg);
+  border: clamp(2px, .42cqi, 3px) solid var(--ticket-ink);
+  border-radius: 3px;
+  background: #fff7e8;
+  color: #493524;
+  text-align: center;
+}
+/* 左端にミシン目を入れ、時刻と券名は画面上の文字として表示する。 */
+.store-intro__ticket::before {
+  content: "";
+  position: absolute;
+  inset: 8% auto 8% 9%;
+  border-left: clamp(1px, .26cqi, 2px) dashed #ba955b;
+}
+.store-intro__ticket-face {
+  display: block;
+  padding: .2em .15em;
+  border: 1px solid #dab683;
+  border-radius: 3px;
+  line-height: 1.15;
+}
+.store-intro__ticket-face > span { display: block; font-size: clamp(10px, 1.9cqi, 14px); font-weight: 700; white-space: nowrap; }
+.store-intro__ticket time {
+  display: block;
+  font-size: clamp(20px, 5.1cqi, 40px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -.025em;
+}
+.store-intro__offer { grid-area: offer; align-self: start; }
+.store-intro__fee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px clamp(14px, 1.6vw, 25px);
+  margin: 0;
+  color: #503b2d;
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.store-intro__fee > span { white-space: nowrap; }
+.store-intro__fee > span + span { padding-left: clamp(14px, 1.6vw, 25px); border-left: 1px solid var(--site-color-brand); }
+.store-intro__fee strong { font-size: 2.3em; font-weight: 700; line-height: 1; }
+.store-intro__fee small { margin-left: .1em; font-size: .46em; }
+.store-intro__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(18px, 2vw, 30px); margin-top: clamp(18px, 2vw, 32px); }
+.store-intro__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--site-color-brand-dark);
+  font-size: var(--lp-action-size);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.store-intro__action--primary {
+  gap: 14px;
+  min-height: clamp(50px, 4.2vw, 64px);
+  padding: 11px clamp(22px, 2.25vw, 36px);
+  border-radius: 999px;
+  background: #68472f;
+  color: #fff;
+  text-decoration: none;
+}
+.store-intro__action--primary:hover { background: #543b2c; }
+.store-intro__offer .store-intro__action--primary { font-size: clamp(1rem, 1.3vw, 1.25rem); }
+.store-intro__action svg {
+  flex: none;
+  width: 23px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.store-detail { padding-block: clamp(42px, 6vw, 76px); }
+.store-detail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 48px);
+}
+.store-detail h2, .store-detail h3 { margin: 0; }
+.store-detail p { margin: 12px 0 0; text-wrap: pretty; }
+.store-detail dt { font-weight: 700; }
+.store-detail dd { margin: 0; }
+.store-pricing { border-top: 1px solid #e3d8c8; background: #f5ecde; }
+.store-price-panel { padding: clamp(17px, 2.5vw, 30px); border-top: 4px solid var(--site-color-brand); border-radius: 8px; background: #fff; }
+.store-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  padding-top: 10px;
+  border-top: 1px solid #e3d8c8;
+}
+.store-price-line strong { color: var(--site-color-brand-dark); font-size: clamp(2rem, 4.2vw, 3.25rem); line-height: 1.15; }
+.store-price-line small { margin-left: 2px; font-size: .52em; }
+.store-price-condition { font-weight: 700; }
+.store-payment-heading { padding-bottom: 10px; border-bottom: 1px solid var(--site-color-brand); }
+.store-payment { display: grid; gap: 10px; margin-top: 16px; }
+.store-payment > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 12px;
+  border: 1px solid #e3d8c8;
+  border-radius: 6px;
+  background: #fff;
+}
+.store-payment dt { padding: 3px 8px; border-radius: 4px; background: var(--site-color-brand-dark); color: #fff; font-size: .875rem; }
+.store-payment dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.store-payment-arrow { color: #8b6439; }
+/* 空席の写真と登録案内を一枚の券面に収める。 */
+.store-closing { padding-bottom: clamp(38px, 5vw, 64px); }
+.store-closing__ticket {
+  display: grid;
+  grid-template-columns: 48% minmax(0, 1fr);
+  min-height: clamp(264px, 25vw, 352px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f7f2e9;
+}
+.store-closing__photo { position: relative; }
+.store-closing__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 78%;
+}
+.store-closing__copy {
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding: clamp(30px, 4vw, 56px) clamp(24px, 3.6vw, 52px);
+  border-inline-start: 2px dashed #c7a66d;
+}
+/* 切り取り線の両端に小さな半円を置く。スマホでは写真の下に線を通す。 */
+.store-closing__copy::before,
+.store-closing__copy::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+}
+.store-closing__copy::before { top: 0; transform: translate(-50%, -50%); }
+.store-closing__copy::after { bottom: 0; transform: translate(-50%, 50%); }
+.store-closing__copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 3.3vw, 3rem);
+  line-height: 1.35;
+}
+.store-closing .store-intro__actions { margin-top: clamp(18px, 2.3vw, 32px); gap: 4px clamp(18px, 2vw, 28px); }
+.store-closing .store-intro__action--primary {
+  min-height: 54px;
+  padding: 12px clamp(20px, 2.2vw, 32px);
+  gap: 14px;
+  border-radius: 999px;
+  background: var(--site-color-brand);
+  color: var(--ink);
+}
+.store-closing .store-intro__action--primary:hover { background: #d5b580; }
+@media (min-width: 641px) and (max-width: 940px) {
+  .store-intro__inner {
+    grid-template-areas: "copy scene" "offer offer";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 16px;
+  }
+  .store-intro__copy { align-self: center; }
+  .store-intro__offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(20px, 3vw, 40px); }
+  .store-intro__offer .store-intro__actions { margin-top: 0; }
+}
+@media (max-width: 850px) {
+  .nav .consumer-link { display: none; }
+}
+@media (max-width: 640px) {
+  .store-intro__inner {
+    grid-template-areas: "copy" "scene" "offer";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: clamp(25px, 6vw, 38px);
+  }
+  .store-intro h1 { font-size: clamp(1.8rem, 9.3vw, 3rem); }
+  .store-intro__description { margin-top: 18px; }
+  .store-intro__scene { justify-self: center; width: min(100%, 25rem); }
+}
+@media (max-width: 520px) {
+  .nav { gap: 8px; }
+  .nav .cta { padding: 9px 12px; }
+  .store-intro__description { font-size: .9375rem; }
+  .store-intro__offer .store-intro__actions { flex-direction: column; align-items: stretch; gap: 3px; margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* 実画面を見る操作は、クリックとキーボードのどちらでもわかるようにする。 */
+button { font: inherit; }
+img { max-width: 100%; }
+button:focus-visible { outline-offset: 5px; }
+[role="tabpanel"]:focus-visible { outline: 3px solid var(--site-color-brand-dark); outline-offset: 5px; }
+.skip-link { position: fixed; left: 12px; top: -100px; z-index: 100; padding: 10px 18px; background: #fff; color: var(--ink); }
+.skip-link:focus { top: 12px; }
+
+/* 空いた日時だけを掲載できることを、予約枠とクーポンを結んで伝える。 */
+.vacancy-story { border-bottom: 1px solid #e7ddd0; }
+.vacancy-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 40px; }
+.vacancy-copy h2 { font-size: var(--lp-subheading-size); }
+.vacancy-copy h2 > span { display: block; }
+.vacancy-copy p { margin: 20px 0 0; color: #69594d; }
+.vacancy-visual { display: grid; container: vacancy / inline-size; grid-template-columns: minmax(0, 1.05fr) 40px minmax(0, .95fr); align-items: center; gap: 12px; margin: 0; }
+.vacancy-schedule { border-block: 1px solid #cbb99d; }
+.vacancy-schedule > p { margin: 0; padding: 10px 0; color: var(--site-color-brand-dark); font-weight: 700; font-size: .9375rem; }
+.vacancy-schedule > div { display: flex; justify-content: space-between; gap: 8px; padding: 10px 9px; border-top: 1px solid #e4ddd3; font-size: .875rem; color: #73675a; }
+.vacancy-schedule > .vacancy-slot { color: var(--site-color-brand-dark); background: #f4e7d1; border-top-color: var(--site-color-brand); border-bottom: 1px solid var(--site-color-brand); }
+.vacancy-schedule > .vacancy-slot + div { border-top: 0; }
+.vacancy-arrow { width: 100%; fill: none; stroke: var(--site-color-brand); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.vacancy-ticket { display: flex; flex-direction: column; align-items: center; padding: 18px 10px 0; border: 2px solid var(--site-color-brand); border-radius: 9px; background: #fffdf8; color: var(--site-color-brand-dark); transform: rotate(-4deg); box-shadow: 4px 5px 0 #f1e8dc; }
+.vacancy-ticket__label { font-weight: 700; font-size: .8125rem; }
+.vacancy-ticket strong { font-size: clamp(2rem, 3vw, 2.6rem); line-height: 1.4; letter-spacing: .02em; }
+.vacancy-ticket > span:not([class]) { font-size: .875rem; }
+.vacancy-ticket__bottom { align-self: stretch; margin: 12px -10px 0; padding: 8px 3px; border-top: 1px dashed var(--site-color-brand); text-align: center; font-size: .75rem; }
+
+/* 文字を大きくして横並びが窮屈になった場合は、予約表の下に券面を置く。 */
+@container vacancy (max-width: 15rem) {
+  .vacancy-visual > * { grid-column: 1 / -1; }
+  .vacancy-arrow { justify-self: center; width: 24px; transform: rotate(90deg); }
+  .vacancy-ticket { justify-self: center; width: min(90%, 12rem); }
+}
+
+/* 説明用に描いた管理画面ではなく、ローカルで撮影した実画面を使用する。 */
+.store-workspace { position: relative; padding-bottom: 48px; }
+.workspace-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.workspace-heading h2 { padding-left: 22px; border-left: 7px solid var(--site-color-brand); color: var(--site-color-brand-dark); }
+.workspace-heading > p { margin: 0; padding-left: 32px; border-left: 1px solid #d8c2a1; font-size: 1.0625rem; line-height: 1.9; }
+.workspace-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 36px; border-bottom: 1px solid #cfc5ba; }
+.workspace-tabs button { position: relative; border: 0; padding: 16px 8px 18px; background: transparent; color: #766b60; font-size: clamp(.9375rem, 1.7vw, 1.25rem); font-weight: 700; cursor: pointer; }
+.workspace-tabs button::after { position: absolute; left: 12%; right: 12%; bottom: -1px; height: 4px; background: transparent; content: ""; }
+.workspace-tabs button[aria-selected="true"] { color: var(--site-color-brand-dark); }
+.workspace-tabs button[aria-selected="true"]::after { background: var(--site-color-brand); }
+.workspace-tabs button:hover { color: var(--site-color-brand-dark); background: #faf7f2; }
+.tab-mobile-break { display: none; }
+.workspace-panel { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: center; gap: 38px; padding-top: 30px; }
+.workspace-screen { min-width: 0; margin: 0; }
+.workspace-screen figcaption { margin: 0 0 14px; padding-left: 12px; border-left: 4px solid var(--site-color-brand); color: var(--site-color-brand-dark); font-size: 1.0625rem; font-weight: 700; line-height: 1.5; }
+.screen-image { display: block; overflow: hidden; border: 1px solid #ac8d70; border-radius: 7px; background: #fff; box-shadow: 0 7px 18px #6b4e3d16; }
+.screen-image img { display: block; width: 100%; height: auto; }
+.screen-image:hover { border-color: var(--site-color-brand-dark); box-shadow: 0 7px 22px #6b4e3d26; }
+.screen-expand { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 44px; color: var(--site-color-brand-dark); font-size: .875rem; font-weight: 700; }
+.screen-expand svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.workspace-points { display: grid; gap: 26px; }
+.workspace-points h3 { padding-left: 13px; border-left: 5px solid var(--site-color-brand); font-size: clamp(1.125rem, 2vw, 1.5rem); color: var(--site-color-brand-dark); }
+.workspace-points p { margin: 9px 0 0; padding-left: 18px; font-size: .9375rem; line-height: 1.9; }
+.workspace-note { margin: 22px 0 0; text-align: right; color: #73675a; font-size: .75rem; }
+
+/* 店舗登録前に用意する情報の一覧。 */
+.store-readiness { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 48px; }
+.store-readiness h3 { color: var(--site-color-brand-dark); }
+.store-readiness p { margin: 17px 0 0; }
+.readiness-list { margin: 0; border-top: 1px solid var(--site-color-brand); }
+.readiness-list > div { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid #dfd4c5; }
+.readiness-list dt { font-weight: 700; color: var(--site-color-brand-dark); }
+.readiness-list dd { margin: 0; font-size: .9375rem; color: #69594d; }
+
+@media (max-width: 1000px) {
+  .workspace-heading { gap: 22px; }
+  .workspace-heading > p { padding-left: 22px; font-size: .9375rem; }
+  .workspace-panel { gap: 24px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .workspace-points { gap: 20px; }
+  .workspace-points p { font-size: .875rem; }
+  .vacancy-layout { gap: 24px; }
+  .vacancy-visual { grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr); gap: 8px; }
+  .vacancy-schedule > div { padding-inline: 3px; }
+}
+@media (max-width: 760px) {
+  .store-detail-row, .vacancy-layout, .workspace-heading, .workspace-panel, .store-readiness { grid-template-columns: minmax(0, 1fr); }
+  .vacancy-layout { gap: 28px; }
+  .vacancy-visual { width: min(100%, 480px); justify-self: center; grid-template-columns: minmax(0, 1.05fr) 34px minmax(0, .95fr); gap: 13px; }
+  .vacancy-schedule > div { padding-inline: 12px; }
+  .workspace-heading > p { padding-left: 22px; border-left: 0; }
+  .workspace-tabs { margin-top: 28px; gap: 6px; }
+  .workspace-panel { gap: 22px; }
+  .workspace-points { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .workspace-points h3 { padding-left: 10px; border-left-width: 3px; font-size: 1.0625rem; }
+  .workspace-points p { padding-left: 13px; font-size: .8125rem; }
+  .workspace-note { text-align: left; }
+  .store-readiness { gap: 25px; }
+  .store-closing__ticket { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .store-closing__photo { height: clamp(145px, 41vw, 235px); }
+  .store-closing__copy {
+    padding: clamp(22px, 4.5vw, 34px) clamp(18px, 5vw, 38px);
+    border-inline-start: 0;
+    border-top: 2px dashed #c7a66d;
+  }
+  .store-closing__copy::before { top: -1px; left: 0; }
+  .store-closing__copy::after { top: -1px; bottom: auto; left: auto; right: 0; transform: translate(50%, -50%); }
+  .store-closing__copy h2 { font-size: clamp(1.375rem, 6vw, 2.125rem); }
+}
+@media (max-width: 520px) {
+  .store-detail { padding-block: 38px; }
+  .vacancy-copy h2 { font-size: clamp(1.25rem, 5.5vw, 1.625rem); }
+  .vacancy-copy p { font-size: .9375rem; }
+  .vacancy-visual { grid-template-columns: minmax(0, 1fr) 20px minmax(0, .9fr); gap: 8px; }
+  .vacancy-schedule > div { padding-inline: 2px; font-size: .75rem; }
+  .vacancy-schedule > p { font-size: .8125rem; }
+  .vacancy-ticket { padding: 15px 7px 0; }
+  .vacancy-ticket__label { font-size: .6875rem; }
+  .vacancy-ticket__bottom { margin-inline: -7px; font-size: .625rem; }
+  .vacancy-ticket > span:not([class]) { font-size: .75rem; }
+  .workspace-heading h2 { padding-left: 14px; border-left-width: 5px; font-size: clamp(1.4rem, 6vw, 1.8rem); }
+  .workspace-heading > p { padding-left: 19px; font-size: .875rem; }
+  .workspace-tabs { gap: 4px; }
+  .workspace-tabs button { padding: 11px 2px 15px; font-size: .8125rem; line-height: 1.6; }
+  .workspace-tabs button::after { left: 4%; right: 4%; height: 3px; }
+  .tab-mobile-break { display: initial; }
+  .workspace-panel { padding-top: 23px; }
+  .workspace-screen figcaption { font-size: .9375rem; }
+  .workspace-points { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .workspace-points h3 { font-size: 1.125rem; }
+  .workspace-points p { margin-top: 6px; font-size: .875rem; }
+  .workspace-note { font-size: .6875rem; }
+  .readiness-list > div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 15px; }
+  .readiness-list dd { font-size: .875rem; }
+  .store-closing .store-intro__actions { flex-direction: column; align-items: stretch; }
+}

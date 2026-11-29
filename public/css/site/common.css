@@ -19,6 +19,7 @@
     --site-radius-md: 12px;
     --site-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
     --site-content-width: 1200px;
+    --site-font-japanese: 'Yu Gothic', Meiryo, sans-serif;
 }
 
 /* ページ全体の基本レイアウトとフォント */
@@ -45,7 +46,7 @@ body {
     min-height: 100vh;
     margin: 0;
     color: var(--site-color-text);
-    font-family: 'Nunito', 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, sans-serif;
+    font-family: 'Nunito', 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', var(--site-font-japanese);
     line-height: 1.6;
 }
 
