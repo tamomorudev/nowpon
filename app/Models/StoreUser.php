@@ -25,6 +25,8 @@ class StoreUser extends Authenticatable
         'email',
         'password',
         'company_id',
+        'store_user_id',
+        'parent_user_id'
     ];
 
     protected $hidden = [

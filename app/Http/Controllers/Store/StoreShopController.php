@@ -78,6 +78,10 @@ class StoreShopController extends Controller
     {
         $user = Auth::guard('store_user')->user(); //ユーザー情報
 
+        if ($user->parent_user_id !== 0) {
+            abort(404);
+        }
+
         if ($request->isMethod('post')) {
             //$request = $request->all();
             $validated_data = Validator::make($request->all(), [
@@ -388,22 +392,34 @@ class StoreShopController extends Controller
         $request->validate(['ui' => 'required|integer|min:1']);
         $store_user = StoreUser::where('company_id', $user->company_id)->findOrFail($request->input('ui'));
 
+        //親ユーザー(parent_user_id = 0)以外は、自分自身のみ操作可能
+        if ($user->parent_user_id !== 0 && $request->input('ui') != $user->id) {
+            abort(403);
+        }
+
+        //同じ会社のユーザーのみ(他社のIDを指定されても404)
+        if (!StoreUser::where('company_id', $user->company_id)->findOrFail($request->input('ui'))) {
+            abort(403);
+        };
+
         if ($request->isMethod('post')) {
             $data = $request->validate([
-                'name' => ['required', 'string', 'max:100',
-                    'regex:/^[a-zA-Z0-9!-~]+$/',
+                'name' => ['required', 'string', 'max:20',
                     \Illuminate\Validation\Rule::unique('store_users', 'name')->ignore($store_user->id)],
                 'password' => 'nullable|string|min:10|max:100',
+                'email' => ['nullable', 'email', 'max:190']
             ], [
-                'name.required' => 'ユーザーIDを入力してください。',
-                'name.string'   => 'ユーザーIDは文字列で入力してください。',
-                'name.max'      => 'ユーザーIDは100文字以内で入力してください。',
-                'name.unique'   => 'このユーザーIDは既に使用されています。',
-                'name.regex'    => 'ユーザーIDは半角のアルファベット、数字、記号のみで入力してください。',
+                'name.required' => 'ユーザー名を入力してください。',
+                'name.string'   => 'ユーザー名は文字列で入力してください。',
+                'name.max'      => 'ユーザー名は20文字以内で入力してください。',
+                'name.unique'   => 'このユーザー名は既に使用されています。',
+                'email.email'          => 'メールアドレス形式で入力してください。',
+                'email.max'            => 'メールアドレスは190文字以内で入力してください。',
                 'password.min'  => 'パスワードは10文字以上で入力してください。',
                 'password.max'  => 'パスワードは100文字以内で入力してください。',
             ]);
             $store_user->name = $data['name'];
+            $store_user->email = $data['email'];
             if (!empty($data['password'])) {
                 $store_user->password = Hash::make($data['password']);
                 $store_user->remember_token = null;
@@ -421,6 +437,17 @@ class StoreShopController extends Controller
         $user = Auth::guard('store_user')->user();
         $request->validate(['ui' => 'required|integer|min:1']);
         $store_user = StoreUser::where('company_id', $user->company_id)->findOrFail($request->input('ui'));
+
+        //親ユーザー(parent_user_id = 0)以外は、自分自身のみ操作可能
+        if ($user->parent_user_id !== 0 && $request->input('ui') != $user->id) {
+            abort(403);
+        }
+
+        //同じ会社のユーザーのみ(他社のIDを指定されても404)
+        if (!StoreUser::where('company_id', $user->company_id)->findOrFail($request->input('ui'))) {
+            abort(403);
+        };
+
         if ((int) $store_user->id === (int) $user->id) {
             return redirect()->route('store.account.index')->with('account_error', 'ログイン中のユーザーは削除できません。');
         }
@@ -436,24 +463,42 @@ class StoreShopController extends Controller
         $user = Auth::guard('store_user')->user();  //ユーザー情報
         $store_user = StoreUser::where('company_id', $user->company_id);
 
+        if ($user->parent_user_id !== 0) {
+            abort(404);
+        }
+
         if ($_POST) {
             if ($request->isMethod('post')) {
                 $validated_data = Validator::make($request->all(), [
                     'name' => [
-                        'required', 'string', 'max:100',
-                        'regex:/^[a-zA-Z0-9!-~]+$/',
-                        \Illuminate\Validation\Rule::unique('store_users', 'name')
+                        'required', 'string', 'max:20',
+                        \Illuminate\Validation\Rule::unique('store_users', 'name')->where('delete_flg', 0)
                         ->where(function ($query) use ($user) {
                             return $query->where('company_id', $user->company_id);
                         }),
                     ],
+                    'user_id' => [
+                        'required', 'string', 'max:50',
+                        'regex:/^[a-zA-Z0-9!-~]+$/',
+                        \Illuminate\Validation\Rule::unique('store_users', 'store_user_id')->where('delete_flg', 0)
+                        ->where(function ($query) use ($user) {
+                            return $query->where('company_id', $user->company_id);
+                        }),
+                    ],
+                    'email' => ['nullable', 'email', 'max:190'],
                     'password' => ['required', 'string', 'min:10', 'max:100'],
                 ], [
-                    'name.required'     => 'ユーザーIDを入力してください。',
-                    'name.string'       => 'ユーザーIDは文字列で入力してください。',
-                    'name.max'          => 'ユーザーIDは100文字以内で入力してください。',
-                    'name.unique'       => 'このユーザーIDは既に使用されています。',
-                    'name.regex'        => 'ユーザーIDは半角のアルファベット、数字、記号のみで入力してください。',
+                    'name.required'     => 'ユーザー名を入力してください。',
+                    'name.string'       => 'ユーザー名は文字列で入力してください。',
+                    'name.max'          => 'ユーザー名は20文字以内で入力してください。',
+                    'name.unique'       => 'このユーザー名は既に使用されています。',
+                    'user_id.required'     => 'ユーザーIDを入力してください。',
+                    'user_id.string'       => 'ユーザーIDは文字列で入力してください。',
+                    'user_id.max'          => 'ユーザーIDは50文字以内で入力してください。',
+                    'user_id.unique'       => 'このユーザーIDは既に使用されています。',
+                    'user_id.regex'        => 'ユーザーIDは半角のアルファベット、数字、記号のみで入力してください。',
+                    'email.email'          => 'メールアドレス形式で入力してください。',
+                    'email.max'            => 'メールアドレスは190文字以内で入力してください。',
                     'password.required' => 'パスワードを入力してください。',
                     'password.min'      => 'パスワードは10文字以上で入力してください。',
                     'password.max'      => 'パスワードは100文字以下で入力してください。',
@@ -467,7 +512,8 @@ class StoreShopController extends Controller
                 } else {
                     $store_user = StoreUser::create([
                         'name' => $request['name'],
-                        'email' => '',
+                        'store_user_id' => $request['user_id'],
+                        'email' => $request['email'],
                         'password' => Hash::make($request['password']),
                         'company_id' => (int)$user->company_id,
                         'parent_user_id' => $user->id,

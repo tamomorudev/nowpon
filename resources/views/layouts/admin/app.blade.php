@@ -84,10 +84,16 @@
                     <span>店舗一覧</span></a>
             </li>
 
-            <li class="nav-item {{ request()->is('admin/account*') ? 'active' : '' }}">
+            <li class="nav-item {{ request()->is('admin/account') ? 'active' : '' }}">
                 <a class="nav-link" href="/admin/account">
                     <i class="fas fa-fw fa-users"></i>
                     <span>店舗ユーザー一覧</span></a>
+            </li>
+
+            <li class="nav-item {{ request()->is('admin/account_create') ? 'active' : '' }}">
+                <a class="nav-link" href="/admin/account_create">
+                    <i class="fas fa-fw fa-users"></i>
+                    <span>店舗ユーザー作成</span></a>
             </li>
 
             <!-- Divider -->

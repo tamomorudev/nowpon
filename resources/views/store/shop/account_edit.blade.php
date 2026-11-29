@@ -18,9 +18,14 @@
         <form method="POST" action="{{ route('store.account.edit', ['ui' => $store_user->id]) }}">
             @csrf
             <div class="form-group">
-                <label for="account-name">ユーザーID</label>
-                <input id="account-name" name="name" type="text" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $store_user->name) }}" maxlength="100" required autocomplete="username" aria-describedby="name-help">
+                <label for="account-name">ユーザー名(20文字以内)</label>
+                <input id="account-name" name="name" type="text" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $store_user->name) }}" maxlength="20" required autocomplete="username" aria-describedby="name-help">
                 <small id="name-help" class="form-text text-muted">ログインに使用するユーザー名です。</small>
+            </div>
+            <div class="form-group">
+                <label for="account-name">メールアドレス(任意)</label>
+                <input id="account-email" name="email" type="text" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $store_user->email) }}" maxlength="20" autocomplete="username" aria-describedby="email-help">
+                <small id="email-help" class="form-text text-muted">ログインに使用するユーザー名です。</small>
             </div>
             <div class="form-group">
                 <label for="account-password">パスワード</label>

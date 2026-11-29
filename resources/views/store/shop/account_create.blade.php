@@ -31,12 +31,36 @@
         <form class="user" method="POST" action="{{ route('store.account.create') }}">
             @csrf
             <div class="form-group">
-                <label for="name" class="col-md-4 col-form-label text-md-end">ユーザーID</label>
+                <label for="user_id" class="col-md-4 col-form-label text-md-end">ユーザーID(半角英数字・記号)<span class="text-danger">*</span></label>
                 <div class="col-sm-10 mb-3 mb-sm-0">
-                    <input type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" maxlength="100" required autocomplete="username" aria-describedby="name-help"
+                    <input type="text" class="form-control @error('user_id') is-invalid @enderror" name="user_id" value="{{ old('user_id') }}" maxlength="50" required autocomplete="username" aria-describedby="user_id-help"
                         placeholder="">
-                    <small id="name-help" class="form-text text-muted">ログインに使用するユーザー名です。</small>
+                    <small id="user_id-help" class="form-text text-muted">ログインに使用するIDです。</small>
+                    @error('user_id')
+                        <span class="invalid-feedback" role="alert">
+                            <strong>{{ $message }}</strong>
+                        </span>
+                    @enderror
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="name" class="col-md-4 col-form-label text-md-end">ユーザー名(20文字以内)<span class="text-danger">*</span></label>
+                <div class="col-sm-10 mb-3 mb-sm-0">
+                    <input type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" maxlength="20" required autocomplete="username" aria-describedby="name-help"
+                        placeholder="">
+                    <small id="name-help" class="form-text text-muted">管理画面上で表示されるユーザー名です。</small>
                     @error('name')
+                        <span class="invalid-feedback" role="alert">
+                            <strong>{{ $message }}</strong>
+                        </span>
+                    @enderror
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="name" class="col-md-4 col-form-label text-md-end">メールアドレス(任意)</label>
+                <div class="col-sm-6 mb-3 mb-sm-0">
+                    <input type="text" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" placeholder="">
+                    @error('email')
                         <span class="invalid-feedback" role="alert">
                             <strong>{{ $message }}</strong>
                         </span>

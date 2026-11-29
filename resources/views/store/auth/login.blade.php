@@ -40,13 +40,13 @@
                             @csrf
                             <div class="row mb-3">
                                 {{-- <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label> --}}
-                                <label for="name" class="col-md-4 col-form-label text-md-end">ユーザーID</label>
+                                <label for="store_user_id" class="col-md-4 col-form-label text-md-end">ユーザーID</label>
 
                                 <div class="col-md-6">
                                 {{-- <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus> --}}
-                                    <input id="name" type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" required autocomplete="name" autofocus>
+                                    <input id="store_user_id" type="text" class="form-control @error('store_user_id') is-invalid @enderror" name="store_user_id" value="{{ old('store_user_id') }}" required autocomplete="store_user_id" autofocus>
                                     {{-- @error('email') --}}
-                                    @error('name')
+                                    @error('store_user_id')
                                         <span class="invalid-feedback" role="alert">
                                             <strong>{{ $message }}</strong>
                                         </span>
@@ -78,10 +78,11 @@
                                         パスワードを忘れた方
                                     </a>
                                 @endif
-                                */ ?>
+                                
                                 <a class="btn btn-link" href="{{ route('store.register') }}">
                                         店舗アカウント登録
                                 </a>
+                                */ ?>
                             </div>
                         </div>
                         </div>

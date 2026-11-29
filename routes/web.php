@@ -63,11 +63,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::group(['prefix' => 'store'], function () {
-    // 登録
-    Route::get('register', [StoreRegisterController::class, 'create'])
-        ->name('store.register');
-
-    Route::post('register', [StoreRegisterController::class, 'store']);
+    // 登録(ストア側registerはなし)
+    //Route::get('register', [StoreRegisterController::class, 'create'])->name('store.register');
+    //Route::post('register', [StoreRegisterController::class, 'store']);
 
     // ログイン
     Route::get('login', [StoreLoginController::class, 'showLoginPage'])
@@ -136,6 +134,8 @@ Route::group(['prefix' => 'admin'], function () {
         Route::get('/shop', 'App\Http\Controllers\Admin\AdminShopController@index')->name('admin.shop.index');
         Route::get('/shop/detail', 'App\Http\Controllers\Admin\AdminShopController@detail')->name('admin.shop.detail');
         Route::get('/account', 'App\Http\Controllers\Admin\AdminShopController@account')->name('admin.account.index');
+        Route::match(['get', 'post'], '/account_create', 'App\Http\Controllers\Admin\AdminShopController@accountCreate')->name('admin.account.create');
+        Route::post('/account/delete', 'App\Http\Controllers\Admin\AdminShopController@accountDelete')->name('admin.account.delete');
 
         // ユーザー
         Route::get('/user', 'App\Http\Controllers\Admin\AdminUserController@index')->name('admin.user.index');
