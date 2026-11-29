@@ -27,7 +27,7 @@ class StoreLoginController extends Controller
     public function username()
     {
         // もし、DBに別の名前でユーザー名のカラムを作っていたらここを変える。
-        return 'name';
+        return 'store_user_id';
     }
 
     // ログイン画面呼び出し
@@ -39,7 +39,7 @@ class StoreLoginController extends Controller
     // ログイン実行
     public function login(Request $request)
     {
-        $credentials = $request->only(['name', 'password']);
+        $credentials = $request->only(['store_user_id', 'password']);
 
         // フォームからの値を取得
         $username = $request->input($this->username());

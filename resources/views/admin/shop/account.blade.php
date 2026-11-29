@@ -20,17 +20,31 @@
                     <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
                         <thead>
                             <tr>
+                                <th>ユーザーID</th>
                                 <th>ユーザー名</th>
+                                <th>メールアドレス</th>
                                 <th>企業ID</th>
                                 <th>登録日</th>
+                                <th class="text-center text-nowrap" style="width:1%">操作</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($store_users as $store_user)
                             <tr>
+                                <td>{{$store_user->store_user_id}}</td>
                                 <td>{{$store_user->name}}</td>
+                                <td>{{$store_user->email}}</td>
                                 <td>{{$store_user->company_id}}</td>
                                 <td>{{$store_user->created_at}}</td>
+                                <td class="align-middle">
+                                    <div class="d-flex flex-column" style="gap:8px;min-width:56px">
+                                        <form method="POST" action="{{ route('admin.account.delete') }}" class="m-0" onsubmit="return confirm('この店舗ユーザーを削除しますか？削除するとログインできなくなります。');">
+                                            @csrf
+                                            <input type="hidden" name="ui" value="{{ $store_user->id }}">
+                                            <button type="submit" class="btn btn-danger btn-sm w-100 text-nowrap">削除</button>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                             @endforeach
                         </tbody>

@@ -72,11 +72,15 @@
             </li>
 
             <!-- Nav Item - Charts -->
-            <li class="nav-item {{ request()->is('store/shop/create') ? 'active' : '' }}">
-                <a class="nav-link" href="/store/shop/create">
-                    <i class="fas fa-fw fa-plus-circle"></i>
-                    <span>店舗登録</span></a>
-            </li>
+            @auth('store_user')
+                @if ((int) Auth::guard('store_user')->user()->parent_user_id === 0)
+                    <li class="nav-item {{ request()->is('store/shop/create') ? 'active' : '' }}">
+                        <a class="nav-link" href="/store/shop/create">
+                            <i class="fas fa-fw fa-plus-circle"></i>
+                            <span>店舗登録</span></a>
+                    </li>
+                @endif
+            @endauth
 
             <li class="nav-item {{ request()->is('store/account') ? 'active' : '' }}">
                 <a class="nav-link" href="/store/account">
@@ -84,11 +88,15 @@
                     <span>店舗ユーザー一覧</span></a>
             </li>
 
-            <li class="nav-item {{ request()->is('store/account/create') ? 'active' : '' }}">
-                <a class="nav-link" href="/store/account/create">
-                    <i class="fas fa-fw fa-user-plus"></i>
-                    <span>店舗ユーザー登録</span></a>
-            </li>
+            @auth('store_user')
+                @if ((int) Auth::guard('store_user')->user()->parent_user_id === 0)
+                    <li class="nav-item {{ request()->is('store/account/create') ? 'active' : '' }}">
+                        <a class="nav-link" href="/store/account/create">
+                            <i class="fas fa-fw fa-user-plus"></i>
+                            <span>店舗ユーザー登録</span></a>
+                    </li>
+                @endif
+            @endauth
 
             <!-- Nav Item - Pages Collapse Menu
             <li class="nav-item">
