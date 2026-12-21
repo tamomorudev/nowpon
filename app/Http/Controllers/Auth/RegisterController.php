@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Providers\RouteServiceProvider;
 use App\Models\User;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -44,30 +45,21 @@ class RegisterController extends Controller
         $this->middleware('guest:admin_user');
     }
 
-    /**
-     * Get a validator for an incoming registration request.
-     *
-     * @param  array  $data
-     * @return \Illuminate\Contracts\Validation\Validator
-     */
+    // 店舗・管理者のミドルウェアを通った後も、登録した会員は一般会員としてログインする。
+    protected function guard()
+    {
+        return Auth::guard('web');
+    }
+
     protected function validator(array $data)
     {
-        //postal_code整形
-        if (isset($data['postal_code'])) {
-            $data['postal_code'] = preg_replace('/[^0-9]/', '', $data['postal_code']);
-        }
-        if (isset($data['phone_number'])) {
-            $data['phone_number'] = preg_replace('/[^0-9]/', '', $data['phone_number']);
-        }
-
+        $data = User::normalizeContactNumbers($data);
         $prefectureKeys = array_keys(config('commons.prefectures', []));
         $sexKeys = array_keys(config('commons.sexs', []));
 
         return Validator::make($data, [
-            //'name' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:30'],
             'nickname' => ['required', 'string', 'max:30'],
-            //'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'postal_code' => [
@@ -131,12 +123,8 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        $data['postal_code'] = preg_replace('/[^0-9]/', '', (string)$data['postal_code']);
-        $data['phone_number'] = preg_replace('/[^0-9]/', '', (string)$data['phone_number']);
-
-        if(!isset($data['email'])) {
-            $data['email'] = null; //メールは一旦取得しない？
-        }
+        // Laravelの登録処理からは検証前の入力値が渡される。
+        $data = User::normalizeContactNumbers($data);
 
         return User::create([
             'name' => $data['name'],

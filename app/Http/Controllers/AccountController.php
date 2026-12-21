@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\AuthenticateMemberSession;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +17,7 @@ class AccountController extends Controller
         $this->middleware('auth');
     }
 
-    public function index(Request $request)
+    public function index()
     {
         $user = Auth::guard('web')->user();
         return view('account.index', compact('user'));
@@ -30,13 +32,7 @@ class AccountController extends Controller
         $sexKeys  = array_keys(config('commons.sexs', []));
 
         // 保存値も検索キーと同じ形式に正規化する。
-        $input = $request->all();
-        if (isset($input['postal_code'])) {
-            $input['postal_code'] = preg_replace('/[^0-9]/', '', (string)$input['postal_code']);
-        }
-        if (isset($input['phone_number'])) {
-            $input['phone_number'] = preg_replace('/[^0-9]/', '', (string)$input['phone_number']);
-        }
+        $input = User::normalizeContactNumbers($request->all());
 
         // バリデーションルール
         $rules = [
@@ -49,7 +45,7 @@ class AccountController extends Controller
             'phone_number' => ['required','digits_between:10,11'],
             'sex'          => ['required', Rule::in($sexKeys)],
             'birth_date'   => ['required','date','before_or_equal:today'],
-            'password'     => ['nullable','min:8'], // 未入力なら更新しない
+            'password'     => ['nullable','string','min:8'], // 未入力なら更新しない
         ];
 
         $messages = [
@@ -84,9 +80,17 @@ class AccountController extends Controller
             'password'     => 'パスワード',
         ];
 
-        $validated = validator($input, $rules, $messages, $attributes)->validate();
-
-        $emailChanged = isset($validated['email']) && $validated['email'] !== $user->email;
+        $validator = validator($input, $rules, $messages, $attributes);
+        // 入力エラーで戻るとパスワードは復元されないので、変更を希望した場合だけ再入力を促す。
+        if ($request->filled('password')) {
+            $validator->after(function ($validator) {
+                $errors = $validator->errors();
+                if ($errors->any() && !$errors->has('password')) {
+                    $errors->add('password', 'パスワードも変更する場合は、もう一度入力してください。');
+                }
+            });
+        }
+        $validated = $validator->validate();
 
         // パスワード未入力なら更新しない
         if (empty($validated['password'] ?? '')) {
@@ -95,32 +99,27 @@ class AccountController extends Controller
             $validated['password'] = Hash::make($validated['password']);
         }
 
-        // 空文字は null に
-        foreach (['prefecture','sex','postal_code','city','phone_number','birth_date','nickname'] as $nullable) {
-            if (array_key_exists($nullable, $validated) && $validated[$nullable] === '') {
-                $validated[$nullable] = null;
-            }
-        }
-
-        // メール変更かつ MustVerifyEmail ユーザーなら再検証フロー
-        if ($emailChanged && $user instanceof MustVerifyEmail) {
-            $user->email = $validated['email'];
+        $user->fill($validated);
+        $verifyEmail = $user instanceof MustVerifyEmail && $user->isDirty('email');
+        if ($verifyEmail) {
             $user->email_verified_at = null;
-            $user->fill(collect($validated)->except(['email'])->toArray());
-            $user->save();
+        }
+        $user->save();
 
+        $status = 'プロフィールを更新しました。';
+        if ($verifyEmail) {
             $user->sendEmailVerificationNotification();
-
-            return redirect()
-                ->route('account.index')
-                ->with('status', 'プロフィールを更新しました。メールアドレスの確認メールを送信しました。');
+            $status .= 'メールアドレスの確認メールを送信しました。';
         }
 
-        // 通常更新
-        $user->fill($validated)->save();
+        // 次のアクセスで認証切れになる前に、変更の完了と再ログインの案内を表示する。
+        if ($user->wasChanged('password')) {
+            Auth::guard('web')->logoutCurrentDevice();
+            AuthenticateMemberSession::clearSession($request);
 
-        return redirect()
-            ->route('account.index')
-            ->with('status', 'プロフィールを更新しました。');
+            return redirect()->route('login')->with('status', $status.trans('passwords.reset', [], 'ja'));
+        }
+
+        return redirect()->route('account.index')->with('status', $status);
     }
 }

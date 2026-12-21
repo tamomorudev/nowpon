@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetJapaneseLocale;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
+use Illuminate\Http\Request;
 
 class ForgotPasswordController extends Controller
 {
@@ -18,7 +19,9 @@ class ForgotPasswordController extends Controller
     |
     */
 
-    use SendsPasswordResetEmails;
+    use SendsPasswordResetEmails {
+        sendResetLinkResponse as protected resetLinkResponse;
+    }
 
     public function __construct()
     {
@@ -27,5 +30,13 @@ class ForgotPasswordController extends Controller
 
         // 同一IPからの連続送信を制限する。入力画面の表示は制限しない。
         $this->middleware('throttle:password-reset')->only('sendResetLinkEmail');
+    }
+
+    // 再送時は同じ宛先を使えるように、画面へ戻る場合だけ入力値を引き継ぐ。
+    protected function sendResetLinkResponse(Request $request, $response)
+    {
+        $result = $this->resetLinkResponse($request, $response);
+
+        return $request->wantsJson() ? $result : $result->withInput($request->only('email'));
     }
 }

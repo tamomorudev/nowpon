@@ -16,6 +16,13 @@ class AuthenticateMemberSession
     // Laravel標準と同じキーを使い、ログイン成功時のハッシュを保存する。
     public const PASSWORD_HASH_KEY = 'password_hash_web';
 
+    // 一般会員のログアウト後に比較用の値と確認日時を破棄し、店舗・管理者のログインは維持する。
+    public static function clearSession(Request $request): void
+    {
+        $request->session()->forget([self::PASSWORD_HASH_KEY, 'auth.password_confirmed_at']);
+        $request->session()->regenerate(true);
+    }
+
     public function handle(Request $request, Closure $next)
     {
         // 店舗・管理者の画面では、それぞれのガードに認証を委ねる。
@@ -48,12 +55,7 @@ class AuthenticateMemberSession
         // 導入前のセッションには比較用ハッシュがないため、一度だけ再ログインを求める。
         // 一般会員の認証情報だけを解除し、店舗・管理者のセッションと保持用トークンを残す。
         $guard->logoutCurrentDevice();
-        $request->session()->forget([
-            self::PASSWORD_HASH_KEY,
-            'auth.password_confirmed_at',
-        ]);
-        $request->session()->migrate(true);
-        $request->session()->regenerateToken();
+        self::clearSession($request);
         $message = trans('passwords.login_required', [], 'ja');
 
         if ($request->expectsJson()) {

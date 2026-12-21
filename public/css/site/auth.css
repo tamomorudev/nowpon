@@ -1,0 +1,337 @@
+/* ログイン・会員登録ではロゴを中央に置き、画面内のリンクで相互に移動する。 */
+.customer-header--compact .customer-header__bar {
+    justify-content: center;
+    min-height: 73px;
+    padding-block: 12px;
+}
+.customer-header--compact .customer-header__brand img { width: 156px; }
+
+.auth {
+    max-width: 608px;
+    padding: 42px 24px 62px;
+    color: #453a32;
+}
+.auth a:not(.site-button) { color: var(--site-color-brand-dark); text-underline-offset: 4px; }
+.auth .site-button { width: 100%; min-height: 50px; font-size: 16px; letter-spacing: .035em; }
+
+/* 入力欄・入力エラー・パスワード表示の共通設定 */
+.form-group { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.form-label {
+    display: block;
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 700;
+}
+.required-mark, .invalid-feedback { color: var(--site-color-discount); }
+.form-control {
+    display: block;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    border: 1px solid #bdb6ad;
+    border-radius: 3px;
+    background: #fff;
+    color: #26231f;
+    font: inherit;
+    font-size: 16px;
+}
+.form-control::placeholder { color: #787067; font-size: 15px; }
+.form-control:focus-visible {
+    outline: 2px solid var(--site-color-brand-dark);
+    outline-offset: 1px;
+}
+.form-control[aria-invalid="true"] { border-color: var(--site-color-discount); }
+.form-hint, .invalid-feedback { display: block; font-size: 13px; margin-top: 7px; }
+.form-hint { color: #746a62; }
+
+/* 表示を切り替えても入力文字がボタンに重ならないようにする。 */
+.password-field { position: relative; }
+.password-field input { padding-right: 62px; }
+.password-toggle {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    height: 44px;
+    padding: 0 11px;
+    border: 0;
+    background: transparent;
+    color: var(--site-color-brand-dark);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.password-toggle:hover { text-decoration: underline; }
+
+.form-radio-group { display: flex; gap: 24px; }
+.form-radio-group label,
+.login-remember {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    cursor: pointer;
+}
+.form-radio-group label { font-size: 15px; }
+.form-radio-group input,
+.login-remember input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--site-color-brand-dark);
+}
+
+/* 会員登録・マイページ・パスワード再設定の見出し */
+.auth-heading,
+.password-reset h1 {
+    padding-bottom: 21px;
+    border-bottom: 1px solid #564131;
+}
+.auth-heading,
+.account-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.register h1, .account h1,
+.password-reset h1 {
+    margin: 0;
+    color: #503727;
+    font-size: 28px;
+    letter-spacing: .025em;
+    line-height: 1.4;
+}
+.auth-heading small, .account-heading small { font-size: 12px; color: #6c625d; }
+
+.register section .form-label::after,
+.account section .form-label::after {
+    content: " *";
+    color: var(--site-color-discount);
+}
+
+/* 新規会員登録 */
+.register section + section {
+    border-top: 1px solid var(--soft-rule);
+    margin-top: 32px;
+}
+.register h2,
+.account h2 {
+    margin: 28px 0 20px;
+    font-size: 18px;
+    line-height: 1.55;
+    color: #563f30;
+}
+.register-terms { margin: 0 0 16px; font-size: 13px; line-height: 1.8; }
+.register-login { text-align: center; margin: 23px 0 0; font-size: 14px; color: #62584e; }
+.register-login a { font-weight: 700; }
+
+/* マイページ。ログイン中は通常のヘッダーと会員メニューを使う。 */
+.account .auth-heading { align-items: center; padding-bottom: 20px; }
+.account .auth-alert { margin: 20px 0 0; }
+.account-history, .account-logout, .account-password summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.account-history {
+    min-height: 40px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.account-history:hover, .account-logout:hover { text-decoration: underline; text-underline-offset: 4px; }
+.account section {
+    display: grid;
+    row-gap: 20px;
+    padding: 26px 0 29px;
+    border-bottom: 1px solid var(--soft-rule);
+}
+.account h2, .account section .form-group { margin: 0; }
+.account-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: inherit;
+    column-gap: 18px;
+}
+.account-password { margin-bottom: 26px; border-bottom: 1px solid var(--soft-rule); }
+.account-password summary {
+    list-style: none;
+    min-height: 64px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #634732;
+}
+.account-password summary::-webkit-details-marker { display: none; }
+.account-password summary svg:last-child { margin-left: auto; }
+.account-password[open] summary svg:last-child { transform: rotate(45deg); }
+.account-logout {
+    margin: 21px auto 0;
+    min-height: 44px;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    color: #6c5b50;
+}
+
+/* パスワード再設定。狭い画面では案内文を意味の切れ目で折り返す。 */
+.password-reset h1 { margin-bottom: 25px; }
+.reset-intro { margin: 0 0 25px; font-size: 15px; line-height: 1.85; color: #5b493c; }
+.reset-note { margin: -5px 0 24px; font-size: 13px; line-height: 1.85; color: #695e54; }
+.reset-note p { margin: 0; }
+.reset-note p + p { margin-top: 4px; }
+.reset-note strong { color: #63452e; overflow-wrap: anywhere; }
+.reset-intro span, .reset-note span { display: inline-block; max-width: 100%; }
+.password-reset .auth-alert { line-height: 1.85; }
+.password-reset .site-button { white-space: normal; padding-block: 9px; }
+
+/* 会員ログイン */
+.login h1,
+.login h2 {
+    margin: 0 0 28px;
+    font-size: 23px;
+    line-height: 1.4;
+    letter-spacing: .025em;
+    color: #503727;
+}
+.auth-alert {
+    margin-bottom: 22px;
+    padding: 12px 15px;
+    border-left: 3px solid #5f835d;
+    background: #f3f6ef;
+    color: #345634;
+    font-size: 14px;
+    line-height: 1.7;
+}
+.auth-alert[role="alert"] {
+    border-color: var(--site-color-discount);
+    background: #fff4f1;
+    color: #932e26;
+}
+.login-remember {
+    width: fit-content;
+    margin: -10px 0 18px;
+    font-size: 14px;
+}
+.login-recovery {
+    padding-top: 16px;
+    text-align: center;
+    font-size: 14px;
+}
+.login-recovery a { display: inline-block; padding: 5px 0; }
+.login-benefits {
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.login-benefits li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #665449;
+}
+.login-benefits strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 16px;
+    color: #503727;
+}
+.login-benefits svg, .account svg {
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: #966b34;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.account svg { width: 19px; height: 19px; stroke: currentColor; }
+.account-history svg { width: 21px; height: 21px; color: #96672e; }
+
+/* 再設定リンクは次の行に置き、エラー表示時も左右のボタン位置を揃える。 */
+@media (min-width: 811px) {
+    .login--with-invite {
+        --login-gap: clamp(35px, 4.5vw, 61px);
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        max-width: 1048px;
+        padding: clamp(52px, 5.4vw, 90px) 42px 56px;
+    }
+    .login-form,
+    .login-invite { display: flex; flex-direction: column; }
+    .login--with-invite .login-form,
+    .login--with-invite .login-recovery {
+        padding-right: var(--login-gap);
+        border-right: 1px solid var(--soft-rule);
+    }
+    .login-form .site-button { margin-top: auto; }
+    .login-invite {
+        grid-column: 2;
+        grid-row: 1;
+        padding-left: var(--login-gap);
+    }
+    .login-invite h2 { margin-bottom: 10px; }
+    .login-benefits { flex: 1; grid-template-rows: 1fr 1fr; margin-bottom: 20px; }
+    .login-benefits li { padding-block: 16px; }
+    .login-benefits li + li { border-top: 1px solid var(--soft-rule); }
+}
+
+/* 狭い画面ではログインの下に登録案内を置く。 */
+@media (max-width: 810px) {
+    .login-invite { border-top: 1px solid var(--soft-rule); margin-top: 28px; padding-top: 28px; }
+    .login-invite h2 { margin-bottom: 20px; }
+    .login-benefits { gap: 12px; margin-bottom: 24px; }
+    .login-benefits strong { display: none; }
+}
+
+@media (max-width: 620px) {
+    .customer-header--compact .customer-header__bar { min-height: 64px; padding-block: 10px; }
+    .customer-header--compact .customer-header__brand img { width: 128px; }
+    .auth { padding: 25px 20px 40px; }
+    .auth-heading, .password-reset h1 { padding-bottom: 17px; }
+    .register h1, .account h1, .password-reset h1 { font-size: 22px; }
+    .account .auth-heading { padding-bottom: 15px; }
+    .account section { row-gap: 17px; padding: 22px 0 24px; }
+    .account-fields { column-gap: 12px; }
+    .account-history { font-size: 13px; }
+    .account h2 { font-size: 17px; }
+    .register h2 { font-size: 17px; margin: 22px 0 18px; }
+    .form-group { margin-bottom: 18px; }
+    .password-reset h1 { margin-bottom: 19px; }
+    .reset-intro { font-size: 14px; margin-bottom: 22px; }
+    .reset-note { margin-bottom: 20px; }
+
+    .login h1, .login h2 { font-size: 20px; }
+    .login h1 { margin-bottom: 21px; }
+    .login-remember { margin: -7px 0 14px; }
+    .login-recovery { padding-top: 12px; }
+    .login-invite { margin-top: 21px; padding-top: 22px; }
+    .login-invite h2 { margin-bottom: 16px; }
+    .login-benefits { gap: 11px; margin-bottom: 19px; }
+    .login-benefits li { gap: 10px; }
+    .login-benefits svg { width: 21px; height: 21px; }
+}
+
+@media (max-width: 510px) {
+    .account-basic { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 365px) {
+    .account { padding-inline: 15px; }
+    .account-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 360px) {
+    .login-remember, .login-benefits li { font-size: 13px; }
+    .password-reset h1 { font-size: 20px; }
+    .password-reset .site-button { font-size: 15px; }
+}

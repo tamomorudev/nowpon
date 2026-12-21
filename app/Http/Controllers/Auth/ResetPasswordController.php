@@ -62,14 +62,7 @@ class ResetPasswordController extends Controller
         // 店舗・管理者のセッションは保持するため、セッション全体を破棄しない。
         // logoutCurrentDeviceは、別端末で新たに発行された保持用トークンも変更しない。
         $this->guard()->logoutCurrentDevice();
-        $request->session()->forget([
-            AuthenticateMemberSession::PASSWORD_HASH_KEY,
-            'auth.password_confirmed_at',
-        ]);
-
-        // 認証状態の変更に合わせ、以前のセッションIDとCSRFトークンを使えなくする。
-        $request->session()->migrate(true);
-        $request->session()->regenerateToken();
+        AuthenticateMemberSession::clearSession($request);
 
         return $this->passwordResetResponse($request, $response);
     }

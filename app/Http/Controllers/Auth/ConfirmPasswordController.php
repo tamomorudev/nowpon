@@ -37,4 +37,12 @@ class ConfirmPasswordController extends Controller
     {
         $this->middleware('auth');
     }
+
+    protected function validationErrorMessages()
+    {
+        return [
+            'password.required' => '現在のパスワードを入力してください。',
+            'password.current_password' => '現在のパスワードが正しくありません。',
+        ];
+    }
 }

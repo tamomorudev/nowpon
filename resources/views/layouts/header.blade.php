@@ -1,10 +1,11 @@
 {{-- 案内ページでは使用しない欧文フォントは、会員サイトの共通ヘッダーで読み込む。 --}}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
-<header class="customer-header">
+<header class="customer-header{{ !empty($compactHeader) ? ' customer-header--compact' : '' }}">
     <div class="customer-header__bar">
         <a class="customer-header__brand" href="{{ route('top') }}" aria-label="ナウポン トップ">
             <img src="{{ asset('assets/images/logo-nowpon.png') }}" width="716" height="182" alt="Nowpon">
         </a>
+        @empty($compactHeader)
         <nav aria-label="メインメニュー">
             @auth('web')
                 <details>
@@ -39,5 +40,6 @@
                 @show
             @endauth
         </nav>
+        @endempty
     </div>
 </header>
