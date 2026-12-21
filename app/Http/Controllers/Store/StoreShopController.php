@@ -589,20 +589,21 @@ class StoreShopController extends Controller
     {
         $type = (int)$request->input('type');
 
-        if ($type === 1) {
-            $prefectureKey = $request->input('prefecture');
-            $prefectures = config('commons.prefectures', []);
-            if (!array_key_exists($prefectureKey, $prefectures)) {
-                return response()->json(['message' => '都道府県の選択が不正です。'], 422);
+        $prefectureKey = $request->input('prefecture');
+        $prefectures = config('commons.prefectures', []);
+        $hasPrefecture = $request->filled('prefecture');
+        if (($type === 1 || $hasPrefecture) && (!is_scalar($prefectureKey) || !array_key_exists($prefectureKey, $prefectures))) {
+            return response()->json(['message' => '都道府県の選択が不正です。'], 422);
+        }
+
+        // クーポン検索では都道府県の選択前から全国の路線を探せる。
+        if ($type === 1 || $type === 3) {
+            $query = Stations::select('line')->where('line', '<>', '');
+            if ($type === 1) {
+                $query->where('prefecture', $prefectures[$prefectureKey]);
             }
 
-            $lines = Stations::select('line')
-                ->where('prefecture', $prefectures[$prefectureKey])
-                ->groupBy('line')
-                ->get()
-                ->toArray();
-
-            return response()->json(['lines' => $lines]);
+            return response()->json(['lines' => $query->distinct()->orderBy('line')->get()]);
         }
 
         if ($type === 2) {
@@ -611,13 +612,12 @@ class StoreShopController extends Controller
                 return response()->json(['message' => '路線の選択が不正です。'], 422);
             }
 
-            $stations = Stations::select('name')
-                ->where('line', $line)
-                ->groupBy('name')
-                ->get()
-                ->toArray();
+            $query = Stations::select('name')->where('line', $line)->where('name', '<>', '');
+            if ($hasPrefecture) {
+                $query->where('prefecture', $prefectures[$prefectureKey]);
+            }
 
-            return response()->json(['stations' => $stations]);
+            return response()->json(['stations' => $query->distinct()->orderBy('name')->get()]);
         }
 
         return response()->json(['message' => 'リクエストが不正です。'], 422);

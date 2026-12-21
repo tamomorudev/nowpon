@@ -152,19 +152,14 @@ section { scroll-margin-top: 16px; }
 .store-intro__fee > span + span { padding-left: clamp(14px, 1.6vw, 25px); border-left: 1px solid var(--site-color-brand); }
 .store-intro__fee strong { font-size: 2.3em; font-weight: 700; line-height: 1; }
 .store-intro__fee small { margin-left: .1em; font-size: .46em; }
-.store-intro__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(18px, 2vw, 30px); margin-top: clamp(18px, 2vw, 32px); }
+.store-intro__actions { display: flex; margin-top: clamp(18px, 2vw, 32px); }
 .store-intro__action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--site-color-brand-dark);
   font-size: var(--lp-action-size);
   font-weight: 700;
   line-height: 1.5;
-}
-.store-intro__action--primary {
   gap: 14px;
   min-height: clamp(50px, 4.2vw, 64px);
   padding: 11px clamp(22px, 2.25vw, 36px);
@@ -173,8 +168,8 @@ section { scroll-margin-top: 16px; }
   color: #fff;
   text-decoration: none;
 }
-.store-intro__action--primary:hover { background: #543b2c; }
-.store-intro__offer .store-intro__action--primary { font-size: clamp(1rem, 1.3vw, 1.25rem); }
+.store-intro__action:hover { background: #543b2c; }
+.store-intro__offer .store-intro__action { font-size: clamp(1rem, 1.3vw, 1.25rem); }
 .store-intro__action svg {
   flex: none;
   width: 23px;
@@ -270,16 +265,14 @@ section { scroll-margin-top: 16px; }
   font-size: clamp(1.5rem, 3.3vw, 3rem);
   line-height: 1.35;
 }
-.store-closing .store-intro__actions { margin-top: clamp(18px, 2.3vw, 32px); gap: 4px clamp(18px, 2vw, 28px); }
-.store-closing .store-intro__action--primary {
+.store-closing .store-intro__actions { margin-top: clamp(18px, 2.3vw, 32px); }
+.store-closing .store-intro__action {
   min-height: 54px;
   padding: 12px clamp(20px, 2.2vw, 32px);
-  gap: 14px;
-  border-radius: 999px;
   background: var(--site-color-brand);
   color: var(--ink);
 }
-.store-closing .store-intro__action--primary:hover { background: #d5b580; }
+.store-closing .store-intro__action:hover { background: #d5b580; }
 @media (min-width: 641px) and (max-width: 940px) {
   .store-intro__inner {
     grid-template-areas: "copy scene" "offer offer";
@@ -308,7 +301,7 @@ section { scroll-margin-top: 16px; }
   .nav { gap: 8px; }
   .nav .cta { padding: 9px 12px; }
   .store-intro__description { font-size: .9375rem; }
-  .store-intro__offer .store-intro__actions { flex-direction: column; align-items: stretch; gap: 3px; margin-top: 16px; }
+  .store-intro__offer .store-intro__actions { flex-direction: column; align-items: stretch; margin-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 

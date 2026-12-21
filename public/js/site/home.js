@@ -1,150 +1,181 @@
-/*
- * TOPページ専用処理。
- * 新着クーポンカルーセルとカテゴリ横スクロールの操作を担当する。
- */
-document.addEventListener('DOMContentLoaded', function () {
-    const initHomeCarousel = function (retryCount) {
-        const carousel = document.querySelector('.js-home-carousel');
+'use strict';
 
-        // SwiperのCDN読み込みが遅れた場合は、短時間だけ再試行する。
-        if (typeof Swiper === 'undefined') {
-            if (retryCount > 0) {
-                window.setTimeout(function () {
-                    initHomeCarousel(retryCount - 1);
-                }, 200);
-            }
-            return;
-        }
+// 前後に1画面分だけ表示用のコピーを置き、端でも同じ方向にスクロールする。
+function initCarousel(track, {delay, controls = track.nextElementSibling}) {
+  const dots = controls.querySelector('.pages');
+  const slides = [...track.children];
+  if (slides.length < 2) return;
 
-        if (!carousel) return;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const title = track.getAttribute('aria-label');
+  let offsets = [];
+  let period = 0;
+  let copies = [];
+  let requestedPage = null;
+  const schedule = delay ? setupRotation(track, controls, delay, motion, advance) : () => {};
 
-        const wrapper = carousel.querySelector('.swiper-wrapper');
-        const slides = Array.from(wrapper.querySelectorAll('.swiper-slide'));
-        const slideCount = slides.length;
-        const pagination = carousel.querySelector('.swiper-pagination');
-        const canLoop = slideCount > 1;
+  // コピーは読み上げ・Tab移動・リンク操作の対象に含めない。
+  function copySlide(slide) {
+    const copy = slide.cloneNode(true);
+    copy.inert = true;
+    copy.style.scrollSnapAlign = 'none';
+    return copy;
+  }
 
-        if (!slideCount) {
-            carousel.querySelectorAll('.swiper-button-prev, .swiper-button-next, .swiper-pagination').forEach(function (element) {
-                element.style.display = 'none';
-            });
-            return;
-        }
+  // 画面幅で表示枚数が変わったときだけ両端を作り直す。
+  function updateCopies(count) {
+    if (copies.length === 2 * count) return;
+    copies.forEach(copy => copy.remove());
+    copies = [];
+    if (count) {
+      const before = slides.slice(-count).map(copySlide);
+      const after = slides.slice(0, count).map(copySlide);
+      before[count - 1].style.scrollSnapAlign = 'end';
+      after[0].style.scrollSnapAlign = 'start';
+      track.prepend(...before);
+      track.append(...after);
+      copies = [...before, ...after];
+    }
 
-        // 最大4枚表示 + 次の1枚を確保。少数件でも元の順番のまま循環させる。
-        // 一周単位で複製し、画面幅の変更時にもループの必要枚数を満たす。
-        if (canLoop) {
-            while (wrapper.children.length < 5) {
-                slides.forEach(function (slide) {
-                    wrapper.appendChild(slide.cloneNode(true));
-                });
-            }
-        }
-        const totalSlides = wrapper.children.length;
-        const pageButtons = [];
-        if (pagination && canLoop) {
-            slides.forEach(function (_, index) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'swiper-pagination-bullet';
-                button.setAttribute('aria-label', 'クーポン ' + (index + 1) + ' を表示');
-                pagination.appendChild(button);
-                pageButtons.push(button);
-            });
-        }
-        const syncPagination = function (swiper) {
-            pageButtons.forEach(function (button, index) {
-                const active = index === swiper.realIndex % slideCount;
-                button.classList.toggle('swiper-pagination-bullet-active', active);
-                button.setAttribute('aria-current', active ? 'true' : 'false');
-            });
-        };
+    // 末尾は最後のカードの右端に揃え、コピーと本来の項目が混在した位置では止めない。
+    slides.forEach((slide, i) => {
+      if (!count) slide.style.removeProperty('scroll-snap-align');
+      else if (i === slides.length - 1) slide.style.scrollSnapAlign = 'end';
+      else slide.style.scrollSnapAlign = i <= slides.length - count ? 'start' : 'none';
+    });
+  }
 
-        const swiper = new Swiper(carousel, {
-            slidesPerView: Math.min(4, slideCount),
-            spaceBetween: 20,
-            centeredSlides: false,
-            loop: canLoop,
-            watchOverflow: true,
-            autoplay: canLoop ? {
-                delay: 2500,
-                pauseOnMouseEnter: true,
-                disableOnInteraction: false
-            } : false,
-            navigation: {
-                nextEl: carousel.querySelector('.swiper-button-next'),
-                prevEl: carousel.querySelector('.swiper-button-prev')
-            },
-            on: { init: syncPagination, slideChange: syncPagination },
-            breakpoints: {
-                0: {
-                    slidesPerView: Math.min(1.1, slideCount),
-                    spaceBetween: 12
-                },
-                480: {
-                    slidesPerView: Math.min(1.25, slideCount),
-                    spaceBetween: 16
-                },
-                768: {
-                    slidesPerView: Math.min(2.5, slideCount)
-                },
-                1024: {
-                    slidesPerView: Math.min(3.5, slideCount)
-                },
-                1280: {
-                    slidesPerView: Math.min(4, slideCount)
-                },
-                1440: {
-                    slidesPerView: Math.min(4, slideCount)
-                }
-            }
-        });
-        pageButtons.forEach(function (button, index) {
-            button.addEventListener('click', function () {
-                const offset = (index - swiper.realIndex % slideCount + slideCount) % slideCount;
-                swiper.slideToLoop((swiper.realIndex + offset) % totalSlides);
-            });
-        });
-    };
+  function layout() {
+    const viewport = track.getBoundingClientRect();
+    const first = slides[0].getBoundingClientRect();
+    const step = slides[1].getBoundingClientRect().left - first.left;
+    if (!viewport.width || step <= 0) return;
+    const span = viewport.width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+    const size = Math.max(1, Math.floor((span + 1) / step));
+    const pages = Math.ceil(slides.length / size);
+    const count = pages > 1 ? Math.ceil((span - 1) / step) : 0;
+    const index = Math.round((viewport.left - first.left) / step);
+    period = slides.length * step;
+    updateCopies(count);
 
-    const initCategoryScroll = function () {
-        const categoryList = document.querySelector('.js-category-list');
-        const prevButton = document.querySelector('.js-category-scroll-prev');
-        const nextButton = document.querySelector('.js-category-scroll-next');
+    // 新着は表示枚数ごとに送り、端が少し見えるカテゴリは送り幅を均等に分ける。
+    const start = count * step;
+    const limit = Math.max(0, period - span);
+    offsets = Array.from({length: pages}, (_, i) => {
+      if (i === pages - 1) return start + limit;
+      const position = dots ? i * size : Math.round(i * limit / (pages - 1) / step);
+      return start + position * step;
+    });
+    controls.hidden = !count;
+    requestedPage = null;
+    track.scrollTo({left: start + Math.min(limit, Math.max(0, index * step)), behavior: 'instant'});
+    if (dots && dots.childElementCount !== offsets.length) {
+      dots.replaceChildren();
+      offsets.forEach((_, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', title + ' ' + (i + 1) + 'ページ目');
+        button.setAttribute('aria-controls', track.id);
+        button.addEventListener('click', () => goToPage(i));
+        dots.append(button);
+      });
+    }
+    markPage();
+    schedule();
+  }
 
-        if (!categoryList || !prevButton || !nextButton) return;
+  function currentPage() {
+    return offsets.reduce((closest, offset, i) =>
+      Math.abs(offset - track.scrollLeft) < Math.abs(offsets[closest] - track.scrollLeft) ? i : closest, 0);
+  }
 
-        // PCで横スクロールしやすいよう、左右ボタンで表示幅の約8割ずつ送る。
-        const getScrollAmount = function () {
-            return Math.max(Math.round(categoryList.clientWidth * 0.8), 180);
-        };
+  function markPage() {
+    if (!dots) return;
+    const index = currentPage();
+    Array.from(dots.children).forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+  }
 
-        const updateButtonState = function () {
-            const maxScrollLeft = categoryList.scrollWidth - categoryList.clientWidth;
-            prevButton.disabled = categoryList.scrollLeft <= 1;
-            nextButton.disabled = categoryList.scrollLeft >= maxScrollLeft - 1;
-        };
+  function goToPage(index) {
+    if (offsets.length < 2) return;
+    const target = (index + offsets.length) % offsets.length;
+    const shift = index < 0 ? -period : index >= offsets.length ? period : 0;
+    requestedPage = target;
+    track.scrollTo({left: offsets[target] + shift, behavior: motion.matches ? 'instant' : 'smooth'});
+    schedule();
+  }
 
-        prevButton.addEventListener('click', function () {
-            categoryList.scrollBy({
-                left: -getScrollAmount(),
-                behavior: 'smooth'
-            });
-        });
+  function advance(direction) {
+    goToPage((requestedPage ?? currentPage()) + direction);
+  }
 
-        nextButton.addEventListener('click', function () {
-            categoryList.scrollBy({
-                left: getScrollAmount(),
-                behavior: 'smooth'
-            });
-        });
+  controls.querySelector('.previous, [data-direction="-1"]').addEventListener('click', () => advance(-1));
+  controls.querySelector('.next, [data-direction="1"]').addEventListener('click', () => advance(1));
+  track.addEventListener('scroll', () => {
+    if (offsets.length < 2) return;
+    // 同じ内容が重なる瞬間に実際の項目へ戻し、次のスワイプに備える。
+    const first = offsets[0];
+    const last = offsets[offsets.length - 1];
+    if (track.scrollLeft >= first + period - 1) track.scrollLeft = first;
+    else if (track.scrollLeft <= last - period + 1) track.scrollLeft = last;
+    if (requestedPage !== null && Math.abs(track.scrollLeft - offsets[requestedPage]) < 2) requestedPage = null;
+    markPage();
+  }, {passive:true});
+  track.addEventListener('wheel', event => {
+    requestedPage = null;
+    if (event.deltaX) schedule();
+  }, {passive:true});
+  track.addEventListener('touchstart', () => { requestedPage = null; }, {passive:true});
+  new ResizeObserver(layout).observe(track);
+}
 
-        categoryList.addEventListener('scroll', updateButtonState);
-        window.addEventListener('resize', updateButtonState);
-        updateButtonState();
-    };
+// バナーと新着はそれぞれの間隔で送る。操作中はその枠だけ止め、再開時も1周期待つ。
+function setupRotation(track, controls, delay, motion, advance) {
+  let timer;
+  let inView = false;
+  let hovering = false;
+  let touching = false;
+  const interactive = [track, controls];
 
-    // Swiperライブラリとカルーセル要素があるページでだけ初期化する。
-    initHomeCarousel(10);
-    initCategoryScroll();
-});
+  function schedule() {
+    window.clearTimeout(timer);
+    if (!inView || document.hidden || controls.hidden || motion.matches || hovering || touching) return;
+    if (interactive.some(part => part.contains(document.activeElement))) return;
+    // 切り替え開始時に次を予約し、アニメーションの長さを送り間隔に含める。
+    timer = window.setTimeout(() => advance(1), delay);
+  }
+
+  document.addEventListener('visibilitychange', schedule);
+  motion.addEventListener('change', schedule);
+  for (const part of interactive) {
+    // 店舗募集のリンクはバナー全体にあるが、マウスでの一時停止は案内ボタン上に限る。
+    const hoverTarget = part.querySelector('[data-pause-on-hover]') || part;
+    hoverTarget.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') { hovering = true; schedule(); }
+    });
+    hoverTarget.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') { hovering = false; schedule(); }
+    });
+    part.addEventListener('focusin', schedule);
+    part.addEventListener('focusout', () => queueMicrotask(schedule));
+  }
+
+  for (const type of ['touchstart', 'touchend', 'touchcancel']) {
+    track.addEventListener(type, event => {
+      touching = event.touches.length > 0;
+      schedule();
+    }, {passive:true});
+  }
+
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    schedule();
+  }).observe(track);
+  return schedule;
+}
+
+const recent = document.getElementById('new-coupons');
+if (recent) initCarousel(recent, {delay:6000});
+initCarousel(document.querySelector('#hero-photos'), {delay:8000});
+const categories = document.getElementById('category-items');
+setupCategoryKeys(categories, true);
+initCarousel(categories, {controls: document.querySelector('.category-controls')});

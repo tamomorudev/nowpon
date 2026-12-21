@@ -2,80 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Providers\RouteServiceProvider;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
-use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\View\View;
 use App\Models\Coupons;
-use App\Models\Stores;
-use App\Models\StoreServices;
-use App\Models\SpecialFutures;
 use App\Models\Information;
-use Carbon\Carbon;
+use App\Models\SpecialFutures;
 
 class TopController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    public function __construct()
-    {
-        //$this->middleware('auth');
-    }
-
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
     public function index()
     {
-        $date = date('Y-m-d H:i:s');
-        $user = Auth::guard('web')->user(); //ユーザー情報
+        $date = now()->toDateTimeString();
 
-        //ログイン専用処理
-        if ($user) {
-
-        } else {
-
-        }
-
-        //クーポン情報 (新着5件)
-        $new_coupons = Coupons::select
-            (
-                'coupons.*',
-                'stores.store_name',
-                'stores.genre',
-                'stores.station',
-                'stores.transportation',
-                'stores.time'
-            )
-            ->join('stores', 'coupons.store_id', '=', 'stores.id')
-            ->where('expire_start_date', '<=', $date)
-            ->where('expire_end_date', '>=', $date)
-            ->where('coupons.status', 0)
-            ->orderBy('created_at', 'DESC')
+        // 購入受付中のクーポンから、新着と来店日時の近い枠をそれぞれ選ぶ。
+        $available = Coupons::forListing($date);
+        $new_coupons = (clone $available)->inDisplayOrder($date)
             ->limit(6)
             ->get();
-
-        foreach ($new_coupons as $coupons) {
-            $coupons->remaining_minute = $this->formatRemainingTime($coupons->expire_end_date);
-        }
+        $upcoming_coupons = $available->inDisplayOrder($date, true)
+            ->limit(4)
+            ->get();
 
         //特集
-        $special_futures = SpecialFutures::select()->where('start_date', '<=', $date)->where('end_date', '>=', $date)->get();
+        $special_futures = SpecialFutures::publishedAt($date)->get(['id', 'name', 'outline', 'image']);
 
         // お知らせ…最新3件
-        $information = Information::query()
+        $information = Information::select('name', 'start_date')
             ->where('delete_flg', 0)            // 削除されていない
             ->where('start_date', '<=', $date)  // 公開開始日時が過去
             ->where('end_date', '>=', $date)    // 公開終了日時が未来
@@ -83,34 +33,6 @@ class TopController extends Controller
             ->limit(3)
             ->get();
 
-        return view('index', compact('user', 'new_coupons', 'special_futures', 'information'));
-    }
-
-    /**
-     * クーポン期限までの残り時間を「残り〇日〇時間〇分」形式にする。
-     */
-    private function formatRemainingTime($expireEndDate)
-    {
-        $endDate = Carbon::parse($expireEndDate, 'Asia/Tokyo');
-        $now = Carbon::now('Asia/Tokyo');
-        $remainingMinutes = $now->diffInMinutes($endDate, false);
-
-        if ($remainingMinutes <= 0) {
-            return '終了しました';
-        }
-
-        $remainingDays = floor($remainingMinutes / 1440);
-        $remainingHours = floor(($remainingMinutes % 1440) / 60);
-        $minutes = $remainingMinutes % 60;
-
-        if ($remainingDays > 0) {
-            return '残り'.$remainingDays.'日'.$remainingHours.'時間'.$minutes.'分';
-        }
-
-        if ($remainingHours > 0) {
-            return '残り'.$remainingHours.'時間'.$minutes.'分';
-        }
-
-        return '残り'.$minutes.'分';
+        return view('index', compact('new_coupons', 'upcoming_coupons', 'special_futures', 'information'));
     }
 }

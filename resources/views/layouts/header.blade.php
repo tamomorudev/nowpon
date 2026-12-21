@@ -1,218 +1,43 @@
-<!-- jQuery -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- Fonts -->
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-
-<style>
-    /* ヘッダー自身が共通コンテナを持ち、全ページで内容の左右位置を揃える。 */
-    .site-header {
-        flex-shrink: 0;
-    }
-
-    .header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        min-height: 59px;
-        padding: 0 0 12px;
-        border-bottom: 3px solid var(--site-color-brand, #c5a067);
-        gap: 20px;
-        margin-top: 10px;
-    }
-
-    .header-logo {
-        display: flex;
-        align-items: center;
-        flex-shrink: 0;
-    }
-
-    .header-logo a {
-        display: flex;
-        align-items: center;
-    }
-
-    .header-logo img {
-        display: block;
-        width: clamp(96px, 28vw, 150px);
-        height: auto;
-        object-fit: contain;
-    }
-
-    .header-right {
-        display: flex;
-        flex-wrap: wrap;
-        min-width: 0;
-        align-items: center;
-        gap: 20px;
-        margin-left: auto;
-    }
-
-    .header-nav {
-        display: flex;
-        gap: 16px;
-        font-size: 14px;
-        align-items: center;
-        white-space: nowrap;
-    }
-
-    .header-nav a {
-        color: #111;
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    .header-nav a.active {
-        color: var(--site-color-brand, #c5a067);
-        font-weight: bold;
-    }
-
-    .header-user {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 16px;
-        color: #6b4e3d;
-        white-space: nowrap;
-    }
-
-    .header-user a {
-        color: inherit;
-        text-decoration: none;
-        font-weight: normal;
-    }
-
-    .header-user a:focus-visible {
-        outline: 2px solid var(--site-color-brand, #c5a067);
-        outline-offset: 2px;
-    }
-
-    .username {
-        display: block;
-        max-width: 180px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .header-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .header-action {
-        display: inline-flex;
-        flex-shrink: 0;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        padding: 0 14px;
-        border: 1px solid #d4a373;
-        border-radius: 9999px;
-        color: #6b4e3d;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .header-action--primary {
-        border-color: #c5a067;
-        background: #c5a067;
-        color: #ffffff;
-    }
-
-    .user-icon {
-        font-size: 20px;
-        color: var(--site-color-brand, #c5a067);
-    }
-
-    @media screen and (max-width: 767px) {
-        .header {
-            min-height: 65px;
-            flex-direction: row;
-            align-items: center;
-            gap: 10px;
-            margin-top: 0;
-            padding: 10px 0;
-            border-bottom-width: 1px;
-        }
-
-        .header-logo {
-            justify-content: flex-start;
-        }
-
-        .header-right {
-            width: auto;
-            margin-left: auto;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .header-nav {
-            gap: 8px;
-            font-size: 12px;
-        }
-
-        .header-user {
-            gap: 3px;
-            font-size: 12px;
-            max-width: 100%;
-        }
-
-        .username { max-width: 72px; }
-
-        .header-actions {
-            width: auto;
-            justify-content: flex-end;
-            gap: 6px;
-        }
-
-        .header-action {
-            padding: 0 10px;
-            font-size: 12px;
-        }
-
-        .user-icon {
-            font-size: 18px;
-        }
-    }
-
-</style>
-
-<header class="site-header">
-    <div class="container">
-        <div class="header">
-            <div class="header-logo">
-                <a href="/">
-                    <img src="{{ asset('assets/images/logo-nowpon.png') }}" alt="Nowpon">
-                </a>
-            </div>
-
-            <div class="header-right">
-                @if(Auth::guard('web')->check())
-                    <div class="header-nav">
-                        {{-- <a href="/site/cart" class="{{ isActive(['site/cart', 'site/checkout']) }}">カート</a> --}}
-                        <a href="/site/purchase_history" class="{{ isActive(['site/purchase_history']) }}">購入履歴</a>
+{{-- 案内ページでは使用しない欧文フォントは、会員サイトの共通ヘッダーで読み込む。 --}}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+<header class="customer-header">
+    <div class="customer-header__bar">
+        <a class="customer-header__brand" href="{{ route('top') }}" aria-label="ナウポン トップ">
+            <img src="{{ asset('assets/images/logo-nowpon.png') }}" width="716" height="182" alt="Nowpon">
+        </a>
+        <nav aria-label="メインメニュー">
+            @auth('web')
+                <details>
+                    <summary>会員メニュー</summary>
+                    <div class="header-account-links">
+                        <a href="{{ route('account.index') }}">会員情報（{{ Auth::guard('web')->user()->name }}）</a>
+                        <a href="{{ route('purchaseHistory') }}">購入履歴</a>
                     </div>
-                @endif
+                </details>
+                <script>
+                    // 会員メニューは外側のクリックや Escape キーでも閉じられる。
+                    (() => {
+                        const menu = document.querySelector('.customer-header nav details');
 
-                @if(Auth::guard('web')->check())
-                    <div class="header-user">
-                        <span class="user-icon">👤</span>
-                        <a class="username" href="{{ url('/account') }}">
-                            {{ Auth::guard('web')->user()->name }}
-                        </a>
-                    </div>
-                @else
-                    <div class="header-actions" aria-label="アカウント操作">
-                        <a class="header-action" href="{{ route('login') }}">ログイン</a>
-                        <a class="header-action header-action--primary" href="{{ route('register') }}">会員登録</a>
-                    </div>
-                @endif
-            </div>
-        </div>
+                        menu.addEventListener('keydown', event => {
+                            if (event.key === 'Escape' && menu.open) {
+                                event.preventDefault();
+                                menu.open = false;
+                                menu.querySelector('summary').focus();
+                            }
+                        });
+                        document.addEventListener('click', event => {
+                            if (menu.open && !menu.contains(event.target)) menu.open = false;
+                        });
+                    })();
+                </script>
+            @else
+                {{-- トップ下部でも同じ会員登録・ログインのリンクを表示する。 --}}
+                @section('guest-links')
+                    <a class="site-button" href="{{ route('login') }}">ログイン</a>
+                    <a class="site-button site-button--primary" href="{{ route('register') }}">新規会員登録</a>
+                @show
+            @endauth
+        </nav>
     </div>
 </header>

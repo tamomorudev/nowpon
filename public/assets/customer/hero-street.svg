@@ -1,0 +1,67 @@
+<svg viewBox="-900 0 3000 275" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <g id="shop-tree">
+    <path d="M-40 196q16-8 33 0c14-7 32-4 45 0-11 5-65 6-78 0Z" fill="#dcc592" opacity=".56"/>
+    <path d="M-21 72q-25-11-20-36 2-15 13-24 0-15 9-26 9-14 26-12Q24-25 27-5q25 5 20 34 11 17-2 33-6 13-26 17-22 4-40-7Z" fill="currentColor"/>
+    <path d="M-26 57q-8-7-4-22 8-8 16-8 9-16 23-6 14-9 26-2 5 2 12 10 11 17-2 33-6 13-26 17-25 5-41-7-9-5-12-12Z" fill="#74622c" opacity=".09"/>
+    <g stroke="#916740" stroke-width="2.3">
+      <path d="M-3 194Q3 127 0 65L1 2M4 194q-3-60-2-101L24 58M0 77l-19-23-3-17M1 53l21-28M1 32l-12-17"/>
+      <path d="M17 69l11-5m-48-10-10-8m43-9 3-18m-17 105 25-28m-25 9-18-17" stroke-width="1.6"/>
+    </g>
+    <g fill="currentColor"><path d="M-19 90Q-31 94-34 79q14-5 15 11M19 103Q18 89 31 86q4 12-12 17M-11 86Q-14 79-8 75q6 9-3 11M24 117q2-14 16-10-3 12-16 10M-21 5q-9 1-11-10 8-2 11 10Z"/></g>
+    <g stroke="#fffbed" stroke-width="1.8"><path d="M-20 24l-5-4m57 21-7 4m-32-45 4-6m14 68 6-5m-24-16-5-5"/></g>
+  </g>
+  <g id="boutique" stroke="#c09661" stroke-width="1.6">
+    <path d="M0 25H233V199H0z" fill="#faefd8"/>
+    <path d="M-5 16h243v10H-5zM-5 193h243v6H-5z" fill="#f6e1bb"/>
+    <path d="M18 40h198v143H18z" fill="#f0d7a9"/>
+    <g fill="#fff9e9">
+      <path d="M24 46h59v132H24zM87 46h56v132H87zM147 46h63v132H147z"/>
+      <path d="M24 66h186M24 161h119M155 114v18" fill="none"/>
+    </g>
+    <path d="M69 68l-44 48m57-24-57 65m118-83-56 65m99-72-38 46m59 13-39 50" stroke="#f7e8c7" stroke-width="6"/>
+    <path d="M48 67v28m64-28v28m68-28v28"/>
+    <path d="M34 102q10-19 28 0ZM98 102q10-19 28 0ZM166 102q10-19 28 0Z" fill="#f2ce97"/>
+    <path d="M28 162v-19h33v19m37 0v-12h10v12m6 0v-23h13v23m-90-19v-5h14v5"/>
+    <path d="M-4 24v35h-29" stroke-width="2.4"/>
+    <circle cx="-29" cy="79" r="20" fill="#fffbeb"/>
+    <path d="M-34 86l10-14m0 14-10-14"/><circle cx="-35" cy="86" r="2.6"/><circle cx="-23" cy="86" r="2.6"/>
+  </g>
+  <g id="hedge">
+    <path d="M0 0q-8-10 2-19 8-7 15-5 5-22 31-15 8-10 22 1 11-1 15 13 23-8 31 10 11-8 17 4 8 3 4 11Z" fill="#ccca95"/>
+    <path d="M5 0l8-13m14-2-6-4m43-3 6-7m-16 20-6-9m50 6 8-3" stroke="#fff6d6" stroke-width="2.4"/>
+  </g>
+</defs>
+<!-- 中央の1200幅に見出しと店先を配置し、横長の画面では左右に街並みを続ける。 -->
+<g opacity=".42">
+  <use href="#boutique" transform="translate(-38 10) scale(-1 1.05)"/>
+  <use href="#boutique" transform="translate(-560 42) scale(1.07 .89)"/>
+  <use href="#hedge" transform="translate(-416 219) scale(1.1 .95)"/>
+  <path d="M-684 219h735m-436 15h329m-444 8h100m-251-9h72m2058-15h332m-314 16h154" stroke="#c4965a" stroke-width="1.6"/>
+  <use href="#shop-tree" transform="translate(-236 27) scale(-1.1 1.04)" color="#eac47c"/>
+  <use href="#shop-tree" transform="translate(-490 64) scale(.92 .8)" color="#c9cd94"/>
+  <use href="#hedge" transform="translate(1440 218) scale(1.42 1.36)"/>
+  <use href="#shop-tree" transform="translate(1584 39) scale(1.05 .98)" color="#c9cd94"/>
+</g>
+<g opacity=".77" transform="translate(-8 0)">
+  <use href="#shop-tree" transform="translate(7 4) scale(1.5 1.29)" color="#d3d298" opacity=".83"/>
+  <use href="#shop-tree" transform="translate(65 90) scale(.69 .71)" color="#edc776" opacity=".65"/>
+  <use href="#hedge" transform="translate(-42 246) scale(1.02 1.12)" opacity=".85"/>
+  <path d="M-8 248h116m-28-18h28m-101 28h37" stroke="#c89e61" stroke-width="1.6" opacity=".64"/>
+</g>
+<g transform="translate(855 0)">
+  <g opacity=".59">
+    <use href="#boutique" x="166" y="19"/>
+    <use href="#boutique" transform="translate(650 5) scale(-1.04 1.07)"/>
+    <path d="M-262 218h930m-529 12h508m-901 4h98m408 2h96m77 0h45" stroke="#c4965a" stroke-width="1.5"/>
+    <path d="M-250 218l2-89q5-15 22-15h42V95h25V53h50v165z" fill="#f6e7c9"/>
+    <use href="#hedge" transform="translate(-272 218) scale(.93 .79)"/>
+    <use href="#hedge" transform="translate(155 218) scale(.72 .76)"/>
+    <use href="#hedge" transform="translate(323 218) scale(.92 1.15)"/>
+  </g>
+  <use href="#shop-tree" transform="translate(231 34) scale(1.03 1)" color="#c9cd94"/>
+  <use href="#shop-tree" transform="translate(490 42) scale(-.94 .96)" color="#eac47c" opacity=".75"/>
+  <use href="#shop-tree" transform="translate(-208 71) scale(.77 .8)" color="#eac47c"/>
+  <path d="M-224 238h47m385 2h38m66 8h53m-626-5h22" stroke="#c69b61" stroke-width="1.4" opacity=".72"/>
+</g>
+</svg>

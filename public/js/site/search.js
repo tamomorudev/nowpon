@@ -1,100 +1,105 @@
-/*
- * 表側の詳細検索フォーム用処理。
- * 都道府県の選択に応じて路線を取得し、路線の選択に応じて駅を取得する。
- */
-$(function () {
-    // LaravelのCSRFトークンをAjaxリクエストに付与する。
-    $.ajaxSetup({
-        headers: {
-            "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content")
-        }
-    });
+// クーポン一覧の絞り込み。路線と駅はフォームを開いたときに取得する。
+(() => {
+    const form = document.getElementById('coupon-search');
+    if (!form) return;
 
-    const $pref    = $("#search_prefecture");
-    const $line    = $("#search_station_line");
-    const $station = $("#search_station");
+    const panel = form.closest('details');
+    const { prefecture, station_line: line, station } = form.elements;
+    const status = form.querySelector('[role="status"]');
+    const retry = form.querySelector('[data-retry-stations]');
+    const requests = new Map();
+    const compact = window.matchMedia('(max-width: 680px)');
+    const anchor = '#' + form.getAttribute('id');
 
-    // サーバから渡された初期値
-    const initialPref    = $pref.val(); // Blade で selected 済み
-    const initialLine    = $line.data("initial-line") || "";
-    const initialStation = $station.data("initial-station") || "";
-
-    // 都道府県変更時に、選択された都道府県の路線一覧を取得する。
-    $pref.on("change", function () {
-        const pval = $(this).val();
-
-        $line.empty().append('<option value="">路線を選択してください</option>');
-        $station.empty().append('<option value="">路線を選択してください</option>');
-
-        if (!pval) return;
-
-        $.ajax({
-            type: "POST",
-            url: "/check_station",
-            data: { prefecture: pval, type: 1 },
-            dataType: "json"
-        })
-            .done(function (data) {
-                if (!data.lines) return;
-
-                $.each(data.lines, function (idx, value) {
-                    $line.append(
-                        '<option value="' +
-                        value.line +
-                        '">' +
-                        value.line +
-                        "</option>"
-                    );
-                });
-
-                // 検索結果ページなどで初期路線がある場合は、路線を選択して駅一覧も取得する。
-                if (initialLine) {
-                    $line.val(initialLine).trigger("change");
-                }
-            })
-            .fail(function () {
-                alert("路線情報の取得に失敗しました");
-            });
-    });
-
-    // 路線変更時に、選択された路線の駅一覧を取得する。
-    $line.on("change", function () {
-        const lval = $(this).val();
-
-        $station.empty().append('<option value="">駅を選択してください</option>');
-        if (!lval) return;
-
-        $.ajax({
-            type: "POST",
-            url: "/check_station",
-            data: { line: lval, type: 2 },
-            dataType: "json"
-        })
-            .done(function (data) {
-                if (!data.stations) return;
-
-                $.each(data.stations, function (idx, value) {
-                    $station.append(
-                        '<option value="' +
-                        value.name +
-                        '">' +
-                        value.name +
-                        "</option>"
-                    );
-                });
-
-                // 検索結果ページなどで初期駅がある場合は、駅を選択済みに戻す。
-                if (initialStation) {
-                    $station.val(initialStation);
-                }
-            })
-            .fail(function () {
-                alert("駅情報の取得に失敗しました");
-            });
-    });
-
-    // ページ初期表示時に都道府県が選択済みなら、路線・駅の復元処理を走らせる。
-    if (initialPref) {
-        $pref.trigger("change");
+    function updateStatus() {
+        const failed = Array.from(requests.values()).some(request => request.failed);
+        status.textContent = failed ? '路線・駅の候補を取得できませんでした。' : '';
+        retry.hidden = !failed;
     }
-});
+
+    function resetSelect(select) {
+        requests.delete(select);
+        select.replaceChildren(new Option('指定しない', ''));
+        select.removeAttribute('aria-busy');
+    }
+
+    async function loadOptions(select, params, collection, field) {
+        const key = params.toString();
+        const previous = requests.get(select);
+        if (previous && previous.key === key && !previous.failed) return;
+
+        const request = { key, failed: false };
+        requests.set(select, request);
+        select.setAttribute('aria-busy', 'true');
+        updateStatus();
+        try {
+            const response = await fetch(form.dataset.stationsUrl, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': form.dataset.csrf, 'Accept': 'application/json' },
+                body: params
+            });
+            if (!response.ok) throw new Error('候補の取得に失敗しました');
+            const data = await response.json();
+
+            // 条件を選び直した間に届いた古い結果は、今の候補を上書きしない。
+            if (requests.get(select) !== request) return;
+            const selected = select.value;
+            const options = data[collection].map(row => new Option(row[field], row[field]));
+            if (selected && !options.some(option => option.value === selected)) {
+                options.push(new Option(selected, selected));
+            }
+            select.replaceChildren(new Option('指定しない', ''), ...options);
+            select.value = selected;
+        } catch {
+            if (requests.get(select) === request) request.failed = true;
+        } finally {
+            if (requests.get(select) === request) {
+                select.removeAttribute('aria-busy');
+                updateStatus();
+            }
+        }
+    }
+
+    function loadStations() {
+        // 駅名だけで検索したURLから開いた場合も、選択済みの駅を維持する。
+        station.disabled = !line.value && !station.value;
+        if (!line.value) return;
+        // 店舗登録と同じく、最寄り駅は店舗の所在県をまたいで選べる。
+        const params = new URLSearchParams({ type: '2', line: line.value });
+        loadOptions(station, params, 'stations', 'name');
+    }
+
+    function loadChoices() {
+        const params = new URLSearchParams({ type: '3' });
+        if (prefecture.value !== '') {
+            params.set('type', '1');
+            params.set('prefecture', prefecture.value);
+        }
+        loadOptions(line, params, 'lines', 'line');
+        loadStations();
+    }
+
+    prefecture.addEventListener('change', () => {
+        resetSelect(line);
+        resetSelect(station);
+        loadChoices();
+    });
+    line.addEventListener('change', () => {
+        resetSelect(station);
+        updateStatus();
+        loadStations();
+    });
+    retry.addEventListener('click', loadChoices);
+    panel.addEventListener('toggle', () => {
+        if (panel.open) loadChoices();
+    });
+
+    // PCでは常に展開し、スマホへ切り替えたときは検索欄へのリンクを尊重する。
+    compact.addEventListener('change', () => {
+        panel.open = !compact.matches || location.hash === anchor;
+    });
+
+    // スマホで読み込み中に操作された開閉状態は上書きしない。
+    if (!compact.matches) panel.open = true;
+    if (panel.open) loadChoices();
+})();

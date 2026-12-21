@@ -7,6 +7,7 @@ use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
@@ -91,6 +92,15 @@ class LoginController extends Controller
         $credentials = $this->credentials($request);
 
         if (Auth::guard('web')->attempt($credentials, $request->filled('remember'))) {
+            // 店舗・管理者と共有する戻り先は一度だけ取り出し、マイエリアと購入確認に限って条件を引き継ぐ。
+            $intended = $request->session()->pull('url.intended', '');
+            $page = Str::before($intended, '?');
+            parse_str((string) parse_url($intended, PHP_URL_QUERY), $params);
+            if (($page === route('couponlist') && ($params['search'] ?? '') === 'area')
+                || ($page === route('checkout') && !empty($params['cid']))) {
+                return redirect($intended);
+            }
+
             return redirect('/');
         }
 

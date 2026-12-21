@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 108" fill="none" stroke="#694835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="72" cy="94" rx="65" ry="6" fill="#edd8b3" stroke="none"/>
+    <!-- 折りたたんだ地図と目的地までの道 -->
+    <path d="M17 35 52 45 90 33 123 42 137 86 93 77 49 95 5 83Z" fill="#fffdf6"/>
+    <path d="M52 45 90 33 93 77 49 95Z" fill="#f7e4bf"/>
+    <path d="M21 42 37 47 31 60 17 56ZM16 64 38 70 34 84 12 78Z" fill="#d6d3a2" stroke="none"/>
+    <path d="m98 42 20 5 4 13-23-6Z" fill="#edcb95" stroke="none"/>
+    <path d="m44 44-12 46M10 58l40 11 41-15 39 11" stroke="#d6ac73" stroke-width="1.4"/>
+    <path d="M25 74c4-13 19-24 32-17s-12 19 1 21q10 2 17-13" stroke-dasharray="3 5"/>
+    <circle cx="25" cy="74" r="3.5" fill="#fff"/>
+    <!-- 地図のピン -->
+    <ellipse cx="76" cy="63" rx="10" ry="3" fill="#d8b17b" stroke="none"/>
+    <path d="M76 62C71 56 55 40 55 28a21 21 0 0 1 42 0c0 12-16 28-21 34Z" fill="#e7ab50" stroke-width="2.4"/>
+    <circle cx="76" cy="28" r="9" fill="#fffdf6"/>
+    <path d="m42 9 6 8m-15 5 9 3m64-10 5-8m-1 18 10-3" stroke="#c38e43" stroke-width="3"/>
+    <!-- 割引クーポン -->
+    <g transform="translate(85 68) rotate(-10)">
+        <path d="M0 0h51v11a5 5 0 0 0 0 10v11H0V21a5 5 0 0 0 0-10Z" fill="#fffdf6"/>
+        <path d="M36 1v30" stroke="#bf8845" stroke-dasharray="3 4"/>
+        <path d="m13 23 13-14"/>
+        <circle cx="15" cy="11" r="2.6" fill="#e7ab50"/>
+        <circle cx="25" cy="21" r="2.6" fill="#e7ab50"/>
+    </g>
+</svg>

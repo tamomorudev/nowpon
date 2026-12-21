@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 280" fill="none" stroke="#694835" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+        <linearGradient id="glass" x2=".7" y2="1">
+            <stop stop-color="#e9b96c"/>
+            <stop offset="1" stop-color="#fff3ce"/>
+        </linearGradient>
+        <g id="lamp">
+            <path d="M0 0v32"/>
+            <circle cy="47" r="7" fill="#fff8d8" stroke-width="1.5"/>
+            <path d="M-16 45q4-14 16-14t16 14Z" fill="#926040"/>
+        </g>
+        <g id="awning">
+            <path d="M-1 44h25v8c0 14-25 14-25 0Z" fill="#d79e52" stroke="none"/>
+            <path d="M24 44h25v8c0 14-25 14-25 0Z" fill="#fff9e6" stroke="none"/>
+            <path d="M-1 44v8c0 14 25 14 25 0 0 14 25 14 25 0v-8"/>
+        </g>
+        <path id="leaf" d="M0 0Q-24-2-23-23-2-21 0 0Z" stroke-width="1.6"/>
+        <g id="plant">
+            <path d="M0 0Q-6-40 3-76M-1-28l-20-25m20 13 22-22M0-8l22-25" stroke-width="2"/>
+            <g fill="#9f9c68">
+                <use href="#leaf" transform="translate(-19 -51) rotate(-9)"/>
+                <use href="#leaf" transform="translate(2 -73) rotate(26)"/>
+                <use href="#leaf" transform="translate(19 -59) rotate(94)"/>
+                <use href="#leaf" transform="translate(-2 -12) rotate(-33)"/>
+            </g>
+            <g fill="#cec990">
+                <use href="#leaf" transform="translate(2 -51) rotate(7) scale(.79)"/>
+                <use href="#leaf" transform="translate(22 -32) rotate(112)"/>
+                <use href="#leaf" transform="translate(1 -19) rotate(93) scale(.75)"/>
+            </g>
+        </g>
+    </defs>
+    <ellipse cx="251" cy="254" rx="223" ry="11" fill="#dab885" opacity=".45" stroke="none"/>
+    <path d="M29 251h437m-347 9h37m215-1h53" stroke-width="1.7"/>
+    <!-- 木枠のガラス戸とショーウィンドウ -->
+    <path fill="#fff8e7" d="M107 29h305v219H107z"/>
+    <path fill="#f1d3a4" d="M107 27h305v9H107z"/>
+    <path fill="#d7a071" d="M127 80h162v145H127zM305 80h87v167h-87z"/>
+    <path fill="url(#glass)" d="M134 88h148v129H134zM312 90h73v114H312z"/>
+    <path d="M107 87h305v32l-305-8Z" fill="#9f6a38" opacity=".16" stroke="none"/>
+    <use href="#lamp" x="176" y="87"/>
+    <use href="#lamp" x="243" y="87"/>
+    <path d="M134 183h148v34H134z" fill="#f7d9ac"/>
+    <path d="M149 182v-18h24v18m-18-18v-6h10v6m67 18v-17h12v17m7 0v-28h13v28" fill="#fffae6" stroke-width="2"/>
+    <path d="M134 189h148m-133 8h119m-134-70 35-35m34 0-69 72m0 20 89-92m60 42-68 82m114-14 56-66m-73 42 73-88" stroke="#fff9ed" stroke-width="6" opacity=".47"/>
+    <path d="M134 88h148v129H134zM208 90v127"/>
+    <path d="M120 217h176v9H120zM98 244h319v7H98z" fill="#ecc48d"/>
+    <path d="M313 212h71v24h-71z" fill="#bf8057" stroke-width="2"/>
+    <path d="M318 164v21" stroke-width="4"/>
+    <g transform="translate(351 111) rotate(-6)">
+        <path d="M-21 20 0 0l21 20" stroke-width="1.8"/>
+        <rect x="-25" y="20" width="50" height="23" rx="3" fill="#fff8e5" stroke-width="2"/>
+        <text x="0" y="36" font-family="Georgia,serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#694835" stroke="none">OPEN</text>
+    </g>
+    <!-- 日よけ -->
+    <g transform="translate(86 36)">
+        <use href="#awning"/><use href="#awning" x="50"/><use href="#awning" x="100"/>
+        <use href="#awning" x="150"/><use href="#awning" x="200"/><use href="#awning" x="250"/><use href="#awning" x="300"/>
+    </g>
+    <path d="M110 36h300l25 44H85Z" fill="#fff9e6" stroke="none"/>
+    <path d="M110 36h21L110 80H85Zm43 0h21l-14 44h-25Zm43 0h21l-7 44h-25Zm43 0h21v44h-25Zm42 0h22l7 44h-25Zm43 0h22l14 44h-25Zm43 0h22l21 44h-25Z" fill="#dfa854" stroke="none"/>
+    <path d="M110 36h300l25 44H85Z"/>
+    <!-- 入口の植木と立て看板 -->
+    <use href="#plant" transform="translate(84 195) scale(1.02)"/>
+    <path d="M59 196h50l-7 54H66Z" fill="#cf865d"/>
+    <path d="M55 190h58v11H55Z" fill="#f1ba83"/>
+    <use href="#plant" transform="translate(417 218) scale(.68)"/>
+    <path d="M395 214h44l-6 37h-32Z" fill="#f2dab1"/>
+    <path d="M397 221h40" stroke-width="1.5"/>
+    <path d="M236 251l10-62h44l12 62h-9l-7-33-5 33h-8l1-8h-30l-1 8Z" fill="#be8456"/>
+    <path d="M251 195h32l-6 41h-33Z" fill="#fff7e8" stroke-width="2"/>
+    <path d="M257 206h16m-18 8h16m-18 8h11" stroke-width="2"/>
+</svg>

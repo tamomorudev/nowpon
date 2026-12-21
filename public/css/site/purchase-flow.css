@@ -129,48 +129,33 @@
     transform: scale(1.2);
 }
 
-/* 決済画面の説明文とカード入力欄 */
-.checkout-note {
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 30px;
-}
+/* 購入内容と二つの支払いを先に示し、その下でカード情報を入力する。 */
+.checkout-page { max-width: 740px; padding-bottom: clamp(42px, 6vw, 76px); overflow-wrap: anywhere; }
+.checkout-back { display: inline-flex; align-items: center; min-height: 44px; margin: 6px 0; color: var(--site-color-brand-dark); font-size: 14px; text-underline-offset: 4px; }
+.checkout-page h1 { margin: 6px 0 18px; border-left: 4px solid var(--site-color-brand); padding-left: 12px; color: var(--site-color-brand-dark); font-size: 20px; }
+.checkout-order { padding-block: 16px; border-top: 1px solid var(--site-color-brand-dark); }
+.checkout-order h2 { margin: 0 0 10px; padding-bottom: 9px; border-bottom: 1px solid #e7dfd0; font-size: 20px; }
+.checkout-order h2 small { font-size: .7em; white-space: nowrap; }
+.checkout-order p { margin: 0; color: var(--site-color-muted); font-size: 14px; }
+.checkout-order time { display: inline-block; }
+.checkout-amounts { margin: 18px 0 0; }
+.checkout-amounts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 1px solid #e7dfd0; padding: 9px 0; }
+.checkout-amounts > div:first-child dd { color: var(--site-color-brand-dark); font-size: 24px; }
+.checkout-amounts small { display: block; color: var(--site-color-muted); }
+.checkout-amounts dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.checkout-card-box { margin: 12px auto; }
+.checkout-card-label { margin: 0 0 8px; font-weight: 700; }
+#card-element { padding: 12px; border: 1px solid var(--control-border); border-radius: 4px; background: #fff; }
+#card-errors, .checkout-error-message { color: var(--site-color-discount); font-size: 14px; }
+.checkout-note { margin: 12px 0; color: var(--site-color-muted); font-size: 13px; line-height: 1.7; }
+.checkout-action { margin-bottom: 30px; text-align: center; }
+.checkout-payment .checkout-action { margin: 20px 0 10px; }
+.checkout-pay-button { display: block; width: 100%; padding: 12px 20px; border: 0; border-radius: 4px; background: var(--site-color-brand); color: var(--action-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.checkout-pay-button:hover { background: var(--action-hover); }
+.checkout-pay-button:disabled { opacity: .6; cursor: wait; }
+.checkout-loading { text-align: center; color: var(--site-color-muted); font-size: 14px; }
 
-.checkout-card-box {
-    max-width: 400px;
-    margin: 0 auto 16px;
-    text-align: left;
-}
-
-.checkout-card-label {
-    font-size: 14px;
-    font-weight: bold;
-    margin-bottom: 8px;
-}
-
-#card-element {
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    padding: 12px;
-    max-width: 400px;
-    margin: 0 auto 12px;
-    background: #fff;
-}
-
-#card-errors,
-.checkout-error-message {
-    color: #e74c3c;
-    font-size: 14px;
-    margin-bottom: 12px;
-    min-height: 20px;
-}
-
-.checkout-action {
-    text-align: center;
-    margin-bottom: 30px;
-}
-
-.checkout-pay-button,
+/* 購入完了ページ */
 .checkout-history-link {
     display: inline-block;
     background-color: #f9e98f;
@@ -186,96 +171,6 @@
     white-space: nowrap;
 }
 
-.checkout-pay-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.checkout-loading {
-    font-size: 14px;
-    color: #888;
-    margin-bottom: 12px;
-}
-
-.checkout-divider {
-    border: none;
-    border-top: 3px solid var(--site-color-brand);
-    width: 100%;
-    max-width: 400px;
-    margin: 0 auto 30px;
-}
-
-.checkout-summary-table {
-    width: 100%;
-    max-width: 400px;
-    margin: 0 auto 10px;
-    font-size: 16px;
-    table-layout: fixed;   /* ← 追加 */
-}
-
-.checkout-summary-label {
-    text-align: left;
-}
-
-.checkout-summary-price {
-    text-align: right;
-}
-
-.checkout-summary-total {
-    font-weight: bold;
-}
-
-.checkout-payment-method {
-    max-width: 400px;
-    margin: 0 auto;
-    font-size: 16px;
-}
-
-.checkout-payment-title {
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-
-.checkout-payment-change {
-    font-size: 14px;
-    color: #555;
-}
-
-.checkout-payment-change a {
-    color: #555;
-    text-decoration: underline;
-}
-
-.checkout-highlight-box {
-    background-color: #fdf6e3;
-    border: 1px solid #e8d9a0;
-    border-radius: 6px;
-    padding: 12px;
-    text-align: center;
-    font-weight: bold;
-    margin: 0 auto 16px;
-    max-width: 400px;
-    box-sizing: border-box;
-}
-
-.checkout-summary-label {
-    font-weight: bold;
-    padding: 8px 0;
-}
-
-.checkout-summary-sublabel {
-    font-weight: normal;
-    font-size: 12px;
-    color: #999;
-    margin-top: 2px;
-}
-
-.checkout-summary-price {
-    text-align: right;
-    font-weight: bold;
-    padding: 8px 0;
-}
-
 .checkout-divider {
     border: none;
     border-top: 3px solid var(--site-color-brand);
@@ -287,34 +182,6 @@
     display: block;
 }
 
-.checkout-divider--light {
-    border: none;
-    border-top: 3px solid #ccc;
-    width: 100%;
-    max-width: 400px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 10px;
-    display: block;
-}
-
-.checkout-divider--lighter {
-    border: none;
-    border-top: 2px solid #eee;
-    width: 100%;
-    max-width: 400px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 10px;
-    display: block;
-}
-
-.checkout-summary-total .checkout-summary-label,
-.checkout-summary-total .checkout-summary-price {
-    font-size: 16px;
-}
-
-/* 購入完了ページ */
 .checkout-complete-title {
     font-size: 25px;
     line-height: 1.6;

@@ -1,0 +1,238 @@
+/* 新着・同じエリアのクーポン。メニュー名や店舗名が長くても、各カードの金額と期限を下端に揃える。 */
+.slot {
+    --slot-inset: clamp(12px, 4.2cqi, 18px);
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-decoration: none;
+    overflow: hidden;
+    border: 1px solid #ded3c2;
+    border-radius: var(--site-radius-md);
+    background: white;
+    color: var(--site-color-text);
+}
+
+.slot-picture {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 100%;
+    aspect-ratio: 19 / 10;
+    overflow: hidden;
+    background: var(--site-color-sand);
+}
+
+.photo-placeholder {
+    margin-bottom: 28px;
+    color: var(--site-color-brand-dark);
+    font-size: 13px;
+}
+
+.slot-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.slot-picture .pr {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgb(22 18 14 / 68%);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 明るい写真でも、利用日と開始時刻の後ろには十分な濃さの影を置く。 */
+.slot-use {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 34px var(--slot-inset) 10px;
+    background: linear-gradient(transparent, rgb(14 10 7 / 62%) 60%, rgb(14 10 7 / 83%));
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.slot-use time {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: clamp(17px, 5cqi, 20px);
+    font-variant-numeric: tabular-nums;
+}
+
+.slot-use strong {
+    font-size: 1.6em;
+    line-height: 1.1;
+}
+
+.slot-body {
+    flex: 1;
+    padding: 13px var(--slot-inset) 18px;
+    overflow-wrap: anywhere;
+}
+
+.service {
+    display: block;
+    color: var(--site-color-brand-dark);
+    font-size: clamp(16px, 5.4cqi, 22px);
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+.shop {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 5px;
+    font-size: clamp(13px, 3.75cqi, 15px);
+    line-height: 1.5;
+}
+
+.place {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.slot svg {
+    flex: none;
+}
+
+.place svg, .cutoff svg {
+    color: var(--site-color-brand-dark);
+}
+
+.slot-terms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 var(--slot-inset) 15px;
+    line-height: 1.25;
+}
+
+.slot-cost {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px clamp(5px, 2.5cqi, 10px);
+    min-width: min-content;
+    font-size: clamp(12px, 3.6cqi, 14px);
+}
+
+.use-label {
+    flex-basis: 100%;
+    font-size: 13px;
+}
+
+.slot-cost .price {
+    white-space: nowrap;
+    color: var(--site-color-brand-dark);
+    font-weight: 700;
+    font-size: clamp(24px, 8.5cqi, 35px);
+    line-height: 1.1;
+}
+
+.slot-cost del {
+    color: var(--site-color-muted);
+    white-space: nowrap;
+}
+
+.savings {
+    white-space: nowrap;
+    display: grid;
+    flex: none;
+    gap: 4px;
+    border-left: 1px solid var(--soft-rule);
+    padding-left: clamp(8px, 3.8cqi, 18px);
+    color: var(--site-color-discount);
+    font-size: clamp(12px, 3.9cqi, 16px);
+    font-weight: 700;
+    text-align: center;
+}
+
+.savings strong {
+    padding: 3px .6em;
+    border-radius: 4px;
+    background: #fae9e6;
+    font-size: 1.3em;
+}
+
+/* 購入期限と残り時間は、写真の利用日時から離してまとめる。 */
+.cutoff {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px 6px;
+    padding: 12px calc(var(--slot-inset) + 16px) 12px var(--slot-inset);
+    border-top: 1px dashed #d6c6b4;
+    font-size: clamp(12px, 3.5cqi, 14px);
+    line-height: 1.5;
+}
+
+.cutoff time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cutoff .remaining {
+    border-left: 1px solid var(--soft-rule);
+    padding-left: .8em;
+    color: var(--site-color-brand-dark);
+    font-weight: 700;
+}
+
+.slot .cutoff::after {
+    content: "";
+    position: absolute;
+    right: var(--slot-inset);
+    width: 9px;
+    height: 9px;
+    border-top: 2px solid var(--site-color-brand-dark);
+    border-right: 2px solid var(--site-color-brand-dark);
+    transform: rotate(45deg);
+}
+
+@container (max-width: 325px) {
+    .slot-cost {
+        column-gap: 5px;
+    }
+
+    .cutoff .remaining {
+        flex-basis: 100%;
+        border: 0;
+        padding-left: 23px;
+    }
+}
+
+.slot:hover {
+    box-shadow: 0 2px 10px #49321035;
+}
+
+.slot:hover .service {
+    text-decoration: underline;
+    text-underline-offset: .16em;
+}
+
+.slot .duration {
+    white-space: nowrap;
+}

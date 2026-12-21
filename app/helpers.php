@@ -1,16 +1,19 @@
 <?php
 
-use Illuminate\Support\Facades\Request;
-
-if (!function_exists('isActive')) {
-    function isActive(array $patterns): string
+// CSS・JavaScript・固定画像の更新日時をURLに付け、差し替え時にキャッシュを更新する。
+if (!function_exists('versionedAsset')) {
+    function versionedAsset(string $path): string
     {
-        foreach ($patterns as $pattern) {
-            if (Request::is($pattern)) {
-                return 'active';
-            }
-        }
-        return '';
+        return asset($path).'?v='.filemtime(public_path($path));
+    }
+}
+
+// クーポン・店舗・特集の画像は、未登録や削除済みなら各画面の代替表示に切り替える。
+if (!function_exists('publicImageUrl')) {
+    function publicImageUrl(?string $path): ?string
+    {
+        $image = 'assets/images/'.$path;
+        return $path && is_file(public_path($image)) ? asset($image) : null;
     }
 }
 

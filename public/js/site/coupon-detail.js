@@ -7,15 +7,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.querySelectorAll(".swiper-main").forEach(function (mainElement) {
         const gallery = mainElement.closest(".coupon-gallery") || mainElement.parentElement;
-        const wrapper = mainElement.querySelector(".swiper-wrapper");
-        const slideCount = wrapper
-            ? Array.from(wrapper.children).filter(function (slide) {
-                return slide.classList.contains("swiper-slide");
-            }).length
-            : 0;
-
-        // Static galleries do not need navigation, loop clones, or Swiper sizing.
-        if (slideCount <= 1) return;
+        // 写真が1枚以下のときはスライダーを初期化しない。
+        if (mainElement.querySelectorAll(".swiper-slide").length <= 1) return;
 
         const thumbsElement = gallery.querySelector(".swiper-thumbs");
         const thumbButtons = thumbsElement
@@ -24,7 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const thumbs = thumbsElement
             ? new Swiper(thumbsElement, {
                 spaceBetween: 8,
-                slidesPerView: 5,
+                slidesPerView: "auto",
                 watchSlidesProgress: true,
                 watchOverflow: true
             })
@@ -46,7 +39,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const options = {
             spaceBetween: 12,
             slidesPerView: 1,
-            loop: slideCount > 1,
+            loop: true,
             watchOverflow: true,
             a11y: {
                 prevSlideMessage: "前の画像を表示",
@@ -66,7 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const main = new Swiper(mainElement, options);
         thumbButtons.forEach(function (button, index) {
-            // Native button clicks include Enter and Space keyboard activation.
+            // ボタンのクリックイベントで、Enter・スペースキーの操作にも対応する。
             button.addEventListener("click", function () {
                 main.slideToLoop(index);
             });

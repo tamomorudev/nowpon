@@ -62,9 +62,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 const d = button.dataset;
                 lastFocusedElement = button;
 
-                if (modalImage) {
-                    modalImage.src = d.image;
-                    modalImage.alt = d.storename || "クーポン画像";
+                // カードに写真があるときだけ同じ画像を表示する。
+                const photo = button.querySelector(".purchase-card-image");
+                modalImage.replaceChildren();
+                if (photo) {
+                    const image = photo.cloneNode();
+                    image.className = "cancel-item-image";
+                    image.alt = d.storename || "クーポン画像";
+                    modalImage.append(image);
                 }
 
                 const hiddenCode = document.querySelector(".modal-hidden-code");
@@ -87,10 +92,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 setTextAll(".modal-pdate", d.pdate);
                 setTextAll(".modal-udate", d.udate);
                 setTextAll(".modal-code", d.code);
-                setTextAll(".modal-price", formatNumber(d.price));
                 setTextAll(".modal-storeprice", formatNumber(d.storeprice));
                 setTextAll(".modal-serviceprice", formatNumber(d.serviceprice));
-                setTextAll(".modal-serviceprice2", formatNumber(d.serviceprice2));
                 setTextAll(".modal-totalprice", formatNumber(d.totalprice));
                 setTextAll(".modal-storename", d.storename);
                 setTextAll(".modal-genre", d.genre);

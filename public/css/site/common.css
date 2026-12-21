@@ -1,25 +1,57 @@
 /*
  * 表側ページ共通スタイル。
- * 全体の余白、フォント、色、ボタン、クーポン表示など、複数ページで使う部品だけを置く。
+ * 全体の余白、フォント、色、ボタンなど、複数ページで使う部品だけを置く。
  */
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap');
-
 /* 色・角丸・影などの表側共通トークン */
 :root {
     --site-color-text: #333333;
     --site-color-muted: #6b7280;
+    --site-color-discount: #a0332c;
     --site-color-brand: #c5a067;
     --site-color-brand-dark: #6b4e3d;
-    --site-color-brand-light: #d2a679;
+    --site-color-sand: #f2ebdf;
     --site-color-surface: #fff8f0;
     --site-color-danger: #e63946;
-    --site-color-danger-strong: #ff2e00;
-    --site-border-color: #d4a373;
+    --control-border: #ccc;
+    --action-ink: #282018;
+    --action-hover: #b58e54;
+    --coupon-content-width: 1260px;
+    --coupon-gutter: clamp(16px, 3vw, 48px);
+    --soft-rule: #e7dfd0;
+    --coupon-time-bg: var(--site-color-sand);
+    --coupon-photo-ratio: 3 / 2;
+    --coupon-list-photo-width: clamp(76px, 22vw, 126px);
+    --coupon-deadline-bg: #846a23;
     --site-radius-sm: 8px;
     --site-radius-md: 12px;
     --site-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
     --site-content-width: 1200px;
+    --site-header-height: 86px;
+    --site-header-padding: 14px clamp(24px, 4vw, 64px);
+    --site-logo-width: 194px;
     --site-font-japanese: 'Yu Gothic', Meiryo, sans-serif;
+    --site-font: 'Nunito', 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', var(--site-font-japanese);
+}
+
+/* 本サイトと両方の案内ページでロゴの幅とヘッダーの高さを揃える。 */
+@media (max-width: 1100px) {
+    :root {
+        --site-header-height: 78px;
+        --site-logo-width: 168px;
+    }
+}
+
+@media (max-width: 760px) {
+    :root { --site-header-height: 76px; }
+}
+
+@media (max-width: 520px) {
+    :root {
+        --site-header-height: 70px;
+        --site-header-padding: 12px 16px;
+        /* 幅の狭い端末でも会員ボタンの有無でロゴの大きさを変えない。 */
+        --site-logo-width: clamp(108px, 34vw, 122px);
+    }
 }
 
 /* ページ全体の基本レイアウトとフォント */
@@ -46,7 +78,7 @@ body {
     min-height: 100vh;
     margin: 0;
     color: var(--site-color-text);
-    font-family: 'Nunito', 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', var(--site-font-japanese);
+    font-family: var(--site-font);
     line-height: 1.6;
 }
 
@@ -74,30 +106,20 @@ body > .container {
     flex: 1;
 }
 
-/* 表側ページで使う共通セクション見出し */
-.site-section {
-    margin: 50px 0;
+/* トップ・一覧・詳細の本文幅と左右余白。詳細は狭い端末でも余白を保つ。 */
+.home-content,
+.hero-inner,
+.container.coupon-board,
+.container.coupon-detail-wrap {
+    max-width: var(--coupon-content-width);
+    margin-inline: auto;
+    padding-inline: var(--coupon-gutter);
 }
 
-.site-section-title {
-    display: flex;
-    align-items: center;
-    margin: 0 0 16px;
-    color: var(--site-color-brand-dark);
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.site-section-icon {
-    margin-right: 8px;
-    font-size: 20px;
-    line-height: 1;
-}
-
-.site-text-muted {
-    color: var(--site-color-muted);
-    font-size: 12px;
+@media (max-width: 360px) {
+    .home-page, .coupon-board {
+        --coupon-gutter: 12px;
+    }
 }
 
 /* 表側ページで使う共通ボタン */
@@ -110,7 +132,7 @@ body > .container {
     min-height: 44px;
     padding: 0 24px;
     border: 2px solid var(--site-color-brand);
-    border-radius: 9999px;
+    border-radius: 4px;
     background: #ffffff;
     color: var(--site-color-brand-dark);
     font-size: 14px;
@@ -123,15 +145,9 @@ body > .container {
 }
 
 .site-button:hover,
-.site-button:focus-visible,
-.site-button.is-active {
-    background: var(--site-color-brand);
-    color: #ffffff;
-}
-
 .site-button:focus-visible {
-    outline: 3px solid var(--site-color-brand);
-    outline-offset: 3px;
+    background: var(--site-color-brand);
+    color: var(--action-ink);
 }
 
 .site-button--primary,
@@ -139,30 +155,29 @@ body > .container {
 .site-button--primary:visited {
     border-color: var(--site-color-brand);
     background: var(--site-color-brand);
-    color: #ffffff;
+    color: var(--action-ink);
+}
+
+.site-button--primary:hover,
+.site-button--primary:focus-visible {
+    border-color: var(--action-hover);
+    background: var(--action-hover);
+    color: var(--action-ink);
 }
 
 .site-button--secondary,
 .site-button--secondary:link,
 .site-button--secondary:visited {
-    border-color: #cccccc;
+    border-color: var(--control-border);
     background: #ffffff;
     color: var(--site-color-muted);
 }
 
-.site-button--danger,
-.site-button--danger:link,
-.site-button--danger:visited {
-    border-color: var(--site-color-danger);
-    background: var(--site-color-danger);
-    color: #ffffff;
-}
-
-.site-button--danger:hover,
-.site-button--danger:focus-visible {
-    border-color: #b42318;
-    background: #b42318;
-    color: #ffffff;
+.site-button--secondary:hover,
+.site-button--secondary:focus-visible {
+    border-color: var(--site-color-brand-dark);
+    background: var(--site-color-surface);
+    color: var(--site-color-brand-dark);
 }
 
 :is(a, button):focus-visible {
@@ -170,122 +185,149 @@ body > .container {
     outline-offset: 3px;
 }
 
-/* カードやクーポン行をリンク化するときの共通リセット */
-.card-link,
-.coupon-link,
-.coupon-item {
-    color: inherit;
-    text-decoration: none;
-}
-
-/* クーポン一覧の共通枠 */
-.coupon-list {
-    margin: 30px 0;
-    padding: 16px;
-    border: 2px solid var(--site-border-color);
-    border-radius: var(--site-radius-md);
-    background: var(--site-color-surface);
-}
-
-.coupon-link,
-.coupon-item {
-    display: block;
-    padding: 12px 0;
-    border-bottom: 1px solid #666666;
-}
-
-.coupon-link:last-child,
-.coupon-item:last-child {
-    border-bottom: none;
-}
-
-/* クーポン一覧内のタイトル・価格表示 */
-.coupon-title {
-    overflow-wrap: anywhere;
-    margin-bottom: 6px;
-    color: var(--site-color-text);
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.6;
-}
-
-.coupon-price {
-    color: #555555;
-    font-size: 14px;
-}
-
-/* 一覧の価格は金額ごとに折り返し、「円」だけが次の行へ落ちるのを避ける。 */
-.coupon-list .coupon-price {
+/* トップと一覧のカテゴリ送り。ボタンの大きさと間隔は各画面で調整する。 */
+.category-controls {
     display: flex;
+}
+
+.category-controls[hidden] {
+    display: none;
+}
+
+.category-controls button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--site-color-brand-dark);
+    cursor: pointer;
+}
+
+.category-controls svg,
+.coupon-board :is(.cat, .service-name) svg,
+.coupon-genre svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 案内ページと同じ幅・左右の余白でロゴとメインメニューを配置する。 */
+.customer-header {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 4;
+    color: #302923;
+    background: #fff;
+    border-bottom: 1px solid #eee8df;
+    font: 14px/1.5 var(--site-font);
+}
+.customer-header__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: min(100%, 1600px);
+    min-height: var(--site-header-height);
+    margin-inline: auto;
+    padding: var(--site-header-padding);
+}
+.customer-header__brand { display: inline-flex; min-width: 0; align-items: center; min-height: 44px; }
+.customer-header__brand img { display: block; width: var(--site-logo-width); height: auto; }
+.customer-header nav {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    margin-inline-start: auto;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+}
+.customer-header a:not(.site-button) { color: inherit; text-decoration: none; }
+.customer-header nav .site-button { width: auto; padding-inline: 20px; }
+.header-account-links a:hover, .customer-header summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.customer-header details { position: relative; }
+.customer-header summary { display: flex; min-height: 44px; align-items: center; list-style: none; cursor: pointer; }
+.customer-header summary::-webkit-details-marker { display: none; }
+.customer-header summary::after {
+    content: "";
+    margin-inline-start: 6px;
+    width: 5px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+.customer-header details[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+.header-account-links {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 7px);
+    right: 0;
+    width: max-content;
+    min-width: 154px;
+    max-width: min(22rem, calc(100vw - 32px));
+    padding: 5px;
+    background: #fffefb;
+    border: 1px solid #c7bcab;
+    border-radius: 7px;
+    box-shadow: 0 6px 18px #3024141a;
+}
+.header-account-links a { display: block; padding: 9px 14px; overflow-wrap: anywhere; white-space: normal; }
+.customer-header :focus-visible, .customer-footer a:focus-visible { outline: 3px solid var(--site-color-brand-dark); outline-offset: 2px; }
+
+/* 案内ページと同じ幅・余白・書体でリンクと著作権表記を揃える。 */
+.customer-footer {
+    flex-shrink: 0;
+    color: #302923;
+    background: var(--site-color-brand);
+    font-family: var(--site-font-japanese);
+    line-height: 1.8;
+}
+.customer-footer__inner {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
+    gap: 8px 26px;
+    width: min(100%, 1344px);
+    margin-inline: auto;
+    padding: 24px clamp(24px, 4.5vw, 64px);
 }
+.customer-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 26px; }
+.customer-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: .875rem; font-weight: 700; text-decoration: none; }
+.customer-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.customer-footer small { margin-inline-start: auto; font-size: 13px; }
 
-.coupon-list .coupon-price > span {
-    display: inline-block;
-    margin-right: 0;
+@media (max-width: 760px) {
+    .customer-footer__inner { padding-block: 20px; }
+    .customer-footer small { flex-basis: 100%; }
 }
-
-/* 割引率、通常価格、販売価格などの価格ラベル */
-.discount-rate,
-.price-after,
-.price-highlight {
-    color: var(--site-color-danger);
-    font-weight: 700;
-}
-
-.discount-rate,
-.price-before {
-    margin-right: 8px;
-}
-
-.price-before {
-    color: #999999;
-    text-decoration: line-through;
-}
-
-/* NEWなどの小さな状態バッジ */
-.new-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background-color: var(--site-color-danger-strong);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.fading-text {
-    animation: fadePulse 2s ease-in-out infinite;
-    font-weight: 700;
-}
-
-/* クーポンカード内の本文・アクセス表示 */
-.coupon-card-body {
-    margin-top: 10px;
-    text-align: center;
-}
-
-.coupon-card-access {
-    color: var(--site-color-muted);
-    font-size: 12px;
-}
-
-/* 残り時間を点滅させるアニメーション */
-@keyframes fadePulse {
-    0% {
-        opacity: 1;
+@media (max-width: 520px) {
+    .customer-header__bar { gap: 8px; }
+    .customer-header nav { gap: 6px; }
+    .customer-header nav .site-button {
+        min-height: 38px;
+        padding-inline: clamp(6px, 10vw - 28px, 14px);
+        border-width: 1px;
+        font-size: 12px;
     }
-
-    50% {
-        opacity: 0.1;
+    /* 「ナウポンとは」が左にあっても著作権表記は案内ページと同じ中央に置く。 */
+    .customer-footer__inner {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        padding-inline: 0;
+        gap: 11px 17px;
     }
-
-    100% {
-        opacity: 1;
-    }
+    .customer-footer nav { grid-column: 1 / -1; padding-inline: 22px; justify-content: center; gap: 2px 17px; }
+    .customer-footer a { font-size: .8125rem; }
+    .customer-footer__inner > a { justify-self: end; padding-block: 11px; margin-block: -11px; }
+    .customer-footer small { margin-inline-start: 0; }
+}
+@media (max-width: 460px) {
+    .customer-header nav { font-size: 12px; }
 }
 
 /* スマホ表示での共通調整 */
