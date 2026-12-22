@@ -1,635 +1,323 @@
 <?php
 
 namespace App\Http\Controllers\Store;
+
 use App\Http\Controllers\Controller;
-use App\Providers\RouteServiceProvider;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\File;
-use Illuminate\View\View;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use App\Models\Coupons;
 use App\Models\Stores;
-use App\Models\StoreServices;
-use App\Models\PurchaseCoupos;
+use App\Models\StoreUser;
 use App\Models\CouponCategories;
-use App\Services\ImageService;
+use App\Services\CouponCheckoutService;
 use Carbon\Carbon;
 
 class StoreCouponController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    public function __construct(ImageService $imageService) {
-        $this->imageService = $imageService;
-    }
-
-    /**
-     * coupon pages.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
-     */
     public function index(Request $request)
     {
         $user = Auth::guard('store_user')->user(); //ユーザー情報
-        //$coupons = Coupons::select('coupons.*','stores.store_name')->join('stores', 'coupons.store_id', '=', 'stores.id')->where('coupons.company_id', $user->company_id)->orderBy('created_at', 'DESC')->paginate(50); //クーポン情報
         $stores = Stores::select()->where('company_id', $user->company_id)->get(); //stores情報
         $categories = CouponCategories::where('company_id', $user->company_id)->get(); //分類情報
 
         $coupon_name = $request->coupon_name;
         $coupon_code = $request->coupon_code;
         $store_id = $request->store_name;
-        $status = $request->status;
         $category = $request->category;
 
-        $date = date('Y-m-d H:i:s');
-
-        $coupons = Coupons::select('coupons.*', 'stores.store_name')->join('stores', 'coupons.store_id', '=', 'stores.id')->where('coupons.company_id', $user->company_id);
+        $coupons = Coupons::forManagement($request->status)
+            ->where('coupons.company_id', $user->company_id)->where('stores.company_id', $user->company_id);
 
         if ($coupon_name) { $coupons->where('coupon_name', 'like', "%{$coupon_name}%"); }
         if ($coupon_code) { $coupons->where('coupon_code', 'like', "%{$coupon_code}%"); }
         if ($store_id) { $coupons->where('store_id', $store_id); }
-        if ($status) {
-            if ($status === 'prepare') { 
-                $coupons->where('expire_start_date', '>', $date);
-            } else if ($status === 'active') {
-                $coupons->where('expire_start_date', '<=', $date)->where('expire_end_date', '>=', $date);
-            } else if ($status === 'expired') { 
-                $coupons->where('expire_end_date', '<', $date);
-            } else if ($status === 'selled') { 
-                $coupons->where('coupons.status', 1);
-            } else if ($status === 'cancelled') { 
-                $coupons->where('coupons.status', 2);
-            }
-        }
         if ($category) {
             $coupons->where('coupons.category_id', $category);
         }
 
-        $coupons = $coupons->orderBy('coupons.created_at', 'DESC')->paginate(50);
-
+        $coupons = $coupons->orderByDesc('coupons.created_at')->paginate(50)->withQueryString();
 
         return view('store.coupon.index', compact('user', 'stores', 'categories', 'coupons'));
     }
 
     public function create(Request $request)
     {
-        $user = Auth::guard('store_user')->user(); //ユーザー情報
-        $stores = Stores::select()->where('company_id', $user->company_id)->get(); //stores情報
-        $categories = CouponCategories::where('company_id', $user->company_id)->get(); //分類情報
-        $request = $request->all();
+        $user = Auth::guard('store_user')->user();
+        $minMinutes = 30;
+        $formUrl = route('store.coupon.create');
 
-        if (isset($request['store_name'])) {
-            $validated_data = Validator::make($request, [
-                'store_name' => 'required',
-                'coupon_name' => 'required|max:190',
-                'price' => 'required|numeric|min:1',
-                'store_pay_price' => 'required|numeric|min:50',
-                'cource_time' => 'required',
-                'cource_start' => 'required',
-                'detail' => 'required',
-                'start_date' => 'required',
-                'end_date' => 'required'
-            ], [
-                'store_name.required' => '店舗を選択してください。',
-                'coupon_name.required' => 'クーポン名を入力してください。',
-                'price.required' => 'クーポン定価を入力してください。',
-                'price.numeric' => 'クーポン定価は数値で入力してください。',
-                'price.min' => 'クーポン定価は1円以上にしてください。',
-                'store_pay_price.required' => '店舗支払金額は50円以上にしてください。',
-                'store_pay_price.numeric' => '店舗支払金額は数値で入力してください。',
-                'store_pay_price.min' => '店舗支払金額は50円以上にしてください。',
-                'cource_time.required' => 'コース時間を入力してください。',
-                'cource_start.required' => 'コース開始時間を入力してください。',
-                'detail.required' => '説明を入力してください。',
-                'start_date.required' => '掲載期間を入力してください。',
-                'end_date.required' => '掲載期間を入力してください。',
-            ]);
-
-            if ($validated_data->fails()) {
-                return redirect()->route('store.coupon.create')
-                    ->withErrors($validated_data)
-                    ->withInput();
+        // 詳細からの再利用はPOSTで表示する。入力エラーの後も、同じ店舗アカウントの画像だけを引き継ぐ。
+        $saving = $request->isMethod('post') && !$request->has('re_ci');
+        $sourceId = $saving ? $request->input('image_re') : $request->input('re_ci', $request->old('image_re'));
+        $source = null;
+        if ($sourceId !== null && $sourceId !== '') {
+            if (is_scalar($sourceId) && ctype_digit((string) $sourceId)) {
+                $source = Coupons::where('company_id', $user->company_id)->whereKey($sourceId)->first();
             }
-
-            //date covert
-            $start_date = str_replace('T', ' ', $request['start_date']).':00';
-            $end_date = str_replace('T', ' ', $request['end_date']).':59';
-            $cource_start = str_replace('T', ' ', $request['cource_start']).':00';
-
-            //比較用
-            $start_dt = new \DateTime($start_date);
-            $end_dt = new \DateTime($end_date);
-            $cource_dt = new \DateTime($cource_start);
-
-            //日付エラーチェック
-            $current_plus_30 = new \DateTime('+30 minutes');
-            $current_plus_60 = new \DateTime('+60 minutes');
-            $end_dt_plus_30 = clone $end_dt;
-            $end_dt_plus_30->modify('+30 minutes');
-            $date_errors = [];
-
-            if ($start_dt > $end_dt) {
-                $errors['end_date'] = '掲載期間終了日時は開始日時より後にしてください。';
+            if (!$source) {
+                return redirect($formUrl)->withErrors(['images' => '再利用元のクーポンが見つかりません。画像を選び直してください。'])
+                    ->withInput($request->except('image_re', 're_ci'));
             }
-            if ($cource_dt <= $end_dt_plus_30) {
-                $errors['cource_start'] = 'コース開始時間は掲載期間終了日時より30分以上後に設定してください。';
-            }
-            if ($cource_dt <= $current_plus_60) {
-                $errors['cource_start'] = 'コース開始時間は現在時刻より1時間以上後に設定してください。';
-            }
-            if ($end_dt <= $current_plus_30) {
-                $errors['end_date'] = '掲載期間終了日時は現在時刻より30分以上後に設定してください。';
-            }
-            if (!empty($errors)) {
-                return redirect()->route('store.coupon.create')
-                    ->withErrors($errors)
-                    ->withInput();
-            }
+        }
+        if (!$saving) {
+            return $this->couponForm($user, $source ?? new Coupons(), false, $minMinutes);
+        }
 
-            $date = new \DateTime($cource_start);
-            $day_of_the_week = $date->format('w');
-
-            //画像
-            $re_image_coupon = null;
-            if (isset($request['image_re']) && $request['image_re']) {
-                $re_image_coupon = Coupons::where('id', $request['image_re'])->where('company_id', $user->company_id)->first();
-            }
-
-            $result = $this->buildCouponImageArray($request, $re_image_coupon);
-            
-            if ($result['error']) {
-                return redirect()->route('store.coupon.create')
-                    ->withErrors(['images' => $result['message']])
-                    ->withInput();
-            }
-            
-            $coupon_image_array = $result['data'];
-
-            //サービス料算出
-            $service_price = round($request['store_pay_price'] * 0.15);
-            $original_service_price = round($request['price'] * 0.15);
-
-            //割引率計算
-            if ($request['store_pay_price'] < $request['price']) {
-                $discount_rate = round((1 - ($request['store_pay_price'] / $request['price'])) * 100);
-            } else {
-                $discount_rate = 0;
-            }
-
-            //クーポン登録
-            DB::beginTransaction();
-            try {
-                $create_coupon_array = array();
-                $create_coupon_array['coupon_name'] = $request['coupon_name'];
-                $create_coupon_array['company_id'] = $user->company_id;
-                $create_coupon_array['store_id'] = $request['store_name'];
-                $create_coupon_array['price'] = $request['price'];
-                //$create_coupon_array['discount_price'] = $request['discount_price'];
-                //$create_coupon_array['discount_type'] = $request['discount_type'];
-                $create_coupon_array['service_price'] = $service_price;
-                $create_coupon_array['original_service_price'] = $original_service_price;
-                $create_coupon_array['store_pay_price'] = $request['store_pay_price'];
-                $create_coupon_array['discount_rate'] = $discount_rate;
-                $create_coupon_array['cource_time'] = $request['cource_time'];
-                $create_coupon_array['cource_start'] = $cource_start;
-                $create_coupon_array['day_of_the_week'] = $day_of_the_week;
-                $create_coupon_array['detail'] = $request['detail'];
-                $create_coupon_array['expire_start_date'] = $start_date;
-                $create_coupon_array['expire_end_date'] = $end_date;
-                $create_coupon_array['category_id'] = $request['category'];
-                foreach ($coupon_image_array as $field_name => $coupon_image_path) {
-                    $create_coupon_array[$field_name] = $coupon_image_path;
+        $values = $this->couponValues($request, $user, $minMinutes, $formUrl);
+        $images = $this->buildCouponImageArray($request, $source, $formUrl);
+        $originalImages = $source ? $source->only(Coupons::IMAGE_FIELDS) : [];
+        $created = false;
+        try {
+            $created = DB::transaction(function () use ($source, $originalImages, $user, $values, $images) {
+                // 画像の準備中に再利用元が変更・削除されていないか、登録の直前に再確認する。
+                if ($source) {
+                    $current = Coupons::whereKey($source->id)->where('company_id', $user->company_id)
+                        ->lockForUpdate()->first(Coupons::IMAGE_FIELDS);
+                    if (!$current || $current->only(Coupons::IMAGE_FIELDS) !== $originalImages) {
+                        return false;
+                    }
                 }
-                $create_coupon_array['created_by'] = $user->id;
-                $create_coupon_array['updated_by'] = $user->id;
-
-                $coupon_id = Coupons::create($create_coupon_array);
-
-                //クーポンコード生成
-                $coupon_code = 'CP'.rand(100000, 999999);
-
-                Coupons::where('id', $coupon_id->id)->update([
-                    'coupon_code' => $coupon_code
-                ]);
-
-                DB::commit();
-            } catch (\Exception $e) {
-                DB::rollback();
-                Log::error($user->id. ': coupon regist error');
-                Log::error($e->getMessage());
-                abort(500);
+                return Coupons::create($values + $images + [
+                    'company_id' => $user->company_id,
+                    'coupon_code' => 'CP'.random_int(100000, 999999),
+                    'created_by' => $user->id,
+                ])->exists;
+            });
+        } finally {
+            if (!$created) {
+                Coupons::deleteUnusedImages(array_diff($images, $originalImages));
             }
-
-            return redirect('/store/coupon');
         }
-
-        //再利用からの繊維
-        if (isset($request['re_ci'])) {
-            $re_coupon = Coupons::where('id', $request['re_ci'])->where('company_id', $user->company_id)->first();
-
-            $re_coupon->expire_end_date = Carbon::parse($re_coupon->expire_end_date)->format('Y-m-d H:i');
-
-            if (!$re_coupon) {
-                return view('store.coupon.create', compact('user', 'stores', 're_coupon'));
-            }
-        } else {
-            $re_coupon = (object)[ 
-                'id' => null,
-                'price' => null,
-                'coupon_name' => null,
-                'store_id' => null,
-                'store_pay_price' => null,
-                'cource_time' => null,
-                'cource_start' => null,
-                'detail' => null,
-                'cource_time' => null,
-                'expire_start_date' => null,
-                'expire_end_date' => null,
-                'category_id' => null,
-                'img_url' => null,
-                'img_url_2' => null,
-                'img_url_3' => null,
-                'img_url_4' => null,
-                'img_url_5' => null,
-            ];
+        if (!$created) {
+            return redirect($formUrl)->withErrors(['images' => '再利用元の画像が変更または削除されました。画像を選び直してください。'])
+                ->withInput($request->except('image_re'));
         }
-
-        return view('store.coupon.create', compact('user', 'stores', 'categories', 're_coupon'));
+        return redirect()->route('store.coupon');
     }
 
     public function edit(Request $request)
     {
-        $user = Auth::guard('store_user')->user(); //ユーザー情報
-        $stores = Stores::select()->where('company_id', $user->company_id)->get(); //stores情報
-        $categories = CouponCategories::where('company_id', $user->company_id)->get(); //分類情報
-        $request = $request->all();
+        $user = Auth::guard('store_user')->user();
+        $minMinutes = 10;
+        $id = $request->input('ci');
+        abort_unless(is_scalar($id) && ctype_digit((string) $id), 404);
+        $coupon = Coupons::where('company_id', $user->company_id)->whereKey($id)->firstOrFail();
+        $saving = $request->isMethod('post') && $request->input('p_type') === 'edit';
 
-        if(!isset($request['ci'])) {
-            abort(404);
+        if ($saving) {
+            app(CouponCheckoutService::class)->releaseExpired($coupon->id);
+        }
+        // 掲載前の枠だけ編集できる。古い画面からの送信でも画像を保存する前にチェックする。
+        if ($coupon->expire_start_date <= now()->toDateTimeString() || !$coupon->changeOptions()['canChange']) {
+            return redirect()->route('store.coupon.detail', ['ci' => $id])
+                ->with('coupon_error', 'このクーポンは現在編集できません。掲載状況と購入状況をご確認ください。');
+        }
+        if (!$saving) {
+            return $this->couponForm($user, $coupon, true, $minMinutes);
         }
 
-        $coupon_id = $request['ci'];
-        $coupon_data = Coupons::where('id', $coupon_id)->where('company_id', $user->company_id)->first(); //クーポン情報
-
-        if(!$coupon_data) {
-            abort(404);
-        }
-
-        //掲載前でなければリダイレクト
-        if ($coupon_data->expire_start_date <= date('Y-m-d H:i:s')) {
-            return redirect('/store/coupon');
-        }
-
-        $coupon_data->expire_start_date = date('Y-m-d H:i', strtotime($coupon_data->expire_start_date));
-        $coupon_data->expire_end_date = date('Y-m-d H:i', strtotime($coupon_data->expire_end_date));
-
-        if (isset($request['store_name']) && isset($request['p_type']) && $request['p_type'] == 'edit') {
-            $validated_data = Validator::make($request, [
-                'store_name' => 'required',
-                'coupon_name' => 'required|max:190',
-                'price' => 'required|numeric|min:1',
-                'store_pay_price' => 'required|numeric|min:50',
-                'cource_time' => 'required',
-                'cource_start' => 'required',
-                'detail' => 'required',
-                'start_date' => 'required',
-                'end_date' => 'required'
-            ], [
-                'store_name.required' => '店舗を選択してください。',
-                'coupon_name.required' => 'クーポン名を入力してください。',
-                'price.required' => 'クーポン金額を入力してください。',
-                'price.numeric' => 'クーポン定価は数値で入力してください。',
-                'price.min' => 'クーポン定価は1円以上にしてください。',
-                'store_pay_price.required' => '店舗支払金額は50円以上にしてください。',
-                'store_pay_price.numeric' => '店舗支払金額は数値で入力してください。',
-                'store_pay_price.min' => '店舗支払金額は50円以上にしてください。',
-                'cource_time.required' => 'コース時間を入力してください。',
-                'cource_start.required' => 'コース開始時間を入力してください。',
-                'detail.required' => '説明を入力してください。',
-                'start_date.required' => '掲載期間を入力してください。',
-                'end_date.required' => '掲載期間を入力してください。',
-            ]);
-
-            if ($validated_data->fails()) {
-                return redirect()->back()
-                    ->withErrors($validated_data)
-                    ->withInput();
-            }
-
-            //date covert
-            $start_date = str_replace('T', ' ', $request['start_date']).':00';
-            $end_date = str_replace('T', ' ', $request['end_date']).':59';
-            $cource_start = str_replace('T', ' ', $request['cource_start']).':00';
-
-            //比較用
-            $start_dt = new \DateTime($start_date);
-            $end_dt = new \DateTime($end_date);
-            $cource_dt = new \DateTime($cource_start);
-
-            //日付エラーチェック
-            $current_plus_30 = new \DateTime('+30 minutes');
-            $current_plus_60 = new \DateTime('+60 minutes');
-            $end_dt_plus_30 = clone $end_dt;
-            $end_dt_plus_30->modify('+30 minutes');
-            $date_errors = [];
-
-            if ($start_dt > $end_dt) {
-                $errors['end_date'] = '掲載期間終了日時は開始日時より後にしてください。';
-            }
-            if ($cource_dt <= $end_dt_plus_30) {
-                $errors['cource_start'] = 'コース開始時間は掲載期間終了日時より30分以上後に設定してください。';
-            }
-            if ($cource_dt <= $current_plus_60) {
-                $errors['cource_start'] = 'コース開始時間は現在時刻より1時間以上後に設定してください。';
-            }
-            if ($end_dt <= $current_plus_30) {
-                $errors['end_date'] = '掲載期間終了日時は現在時刻より30分以上後に設定してください。';
-            }
-            if (!empty($errors)) {
-                return redirect()->route('store.coupon.create')
-                    ->withErrors($errors)
-                    ->withInput();
-            }
-
-            $date = new \DateTime($cource_start);
-            $day_of_the_week = $date->format('w');
-
-            //画像
-            $result = $this->buildCouponImageArray($request, $coupon_data, true);
-
-            if ($result['error']) {
-                return redirect()->back()
-                    ->withErrors(['images' => $result['message']])
-                    ->withInput();
-            }
-
-            $coupon_image_array = $result['data'];
-
-            //サービス料算出
-            $service_price = round($request['store_pay_price'] * 0.15);
-            $original_service_price = round($request['price'] * 0.15);
-
-            //割引率計算
-            if ($request['store_pay_price'] < $request['price']) {
-                $discount_rate = round((1 - ($request['store_pay_price'] / $request['price'])) * 100);
-            } else {
-                $discount_rate = 0;
-            }
-
-            //クーポン編集
-            DB::beginTransaction();
-            try {
-                $create_coupon_array = array();
-
-                //更新画像が1枚でもセットされていた場合画像リセット
-                $create_coupon_array['coupon_name'] = $request['coupon_name'];
-                $create_coupon_array['company_id'] = $user->company_id;
-                $create_coupon_array['store_id'] = $request['store_name'];
-                $create_coupon_array['price'] = $request['price'];
-                //$create_coupon_array['discount_price'] = $request['discount_price'];
-                //$create_coupon_array['discount_type'] = $request['discount_type'];
-                $create_coupon_array['service_price'] = $service_price;
-                $create_coupon_array['original_service_price'] = $original_service_price;
-                $create_coupon_array['store_pay_price'] = $request['store_pay_price'];
-                $create_coupon_array['discount_rate'] = $discount_rate;
-                $create_coupon_array['cource_time'] = $request['cource_time'];
-                $create_coupon_array['cource_start'] = $cource_start;
-                $create_coupon_array['day_of_the_week'] = $day_of_the_week;
-                $create_coupon_array['detail'] = $request['detail'];
-                $create_coupon_array['expire_start_date'] = $start_date;
-                $create_coupon_array['expire_end_date'] = $end_date;
-                $create_coupon_array['category_id'] = $request['category'];
-                foreach ($coupon_image_array as $field_name => $coupon_image_path) {
-                    $create_coupon_array[$field_name] = $coupon_image_path;
+        $formUrl = route('store.coupon.edit', ['ci' => $id]);
+        $values = $this->couponValues($request, $user, $minMinutes, $formUrl);
+        $images = $this->buildCouponImageArray($request, $coupon, $formUrl);
+        $oldImages = $coupon->only(Coupons::IMAGE_FIELDS);
+        $updated = false;
+        try {
+            // アップロード中に購入やほかの編集があった場合、既存の画像には触れない。
+            $updated = DB::transaction(function () use ($coupon, $oldImages, $values, $images) {
+                $current = $coupon->lockForChange();
+                if (!$current || $current->expire_start_date <= now()->toDateTimeString()
+                    || $current->getRawOriginal('updated_at') !== $coupon->getRawOriginal('updated_at')
+                    || $current->only(Coupons::IMAGE_FIELDS) !== $oldImages) {
+                    return false;
                 }
-                $create_coupon_array['created_by'] = $user->id;
-                $create_coupon_array['updated_by'] = $user->id;
-
-                Coupons::where('id', $coupon_data->id)->update($create_coupon_array);
-
-                DB::commit();
-            } catch (\Exception $e) {
-                DB::rollback();
-                Log::error($user->id. ': coupon edit error');
-                Log::error($e->getMessage());
-                exit;
-            }
-
-            return redirect('/store/coupon');
+                return $current->update($values + $images);
+            });
+        } finally {
+            Coupons::deleteUnusedImages($updated ? array_diff($oldImages, $images) : array_diff($images, $oldImages));
         }
-
-        return view('store.coupon.edit', compact('user', 'stores', 'categories', 'coupon_data'));
+        if (!$updated) {
+            return redirect()->route('store.coupon.detail', ['ci' => $id])
+                ->with('coupon_error', 'クーポンの状態が変わったため、編集内容を保存できませんでした。');
+        }
+        return redirect()->route('store.coupon');
     }
 
-    private function couponImageFields()
+    /** 選択肢は画面表示時だけ取得し、保存時は送信された店舗・分類の所属を確認する。 */
+    private function couponForm(StoreUser $user, Coupons $coupon, bool $editing, int $minMinutes)
     {
-        return [
-            'images' => 'img_url',
-            'images_2' => 'img_url_2',
-            'images_3' => 'img_url_3',
-            'images_4' => 'img_url_4',
-            'images_5' => 'img_url_5',
+        $stores = Stores::where('company_id', $user->company_id)->get(['id', 'store_name']);
+        $categories = CouponCategories::where('company_id', $user->company_id)->get(['id', 'category_name']);
+
+        return view('store.coupon.form', compact('user', 'stores', 'categories', 'coupon', 'editing', 'minMinutes'));
+    }
+
+    /** 登録・編集の入力条件をそろえ、店舗から受け取った金額と日時から保存項目を組み立てる。 */
+    private function couponValues(Request $request, StoreUser $user, int $minMinutes, string $formUrl): array
+    {
+        $money = ['bail', 'required', 'integer', 'min:'.Coupons::minimumStorePrice(), 'max:2147483647'];
+        $date = ['bail', 'required', 'string', 'date_format:Y-m-d\TH:i,Y-m-d H:i'];
+        $rules = [
+            'store_name' => ['bail', 'required', 'integer', Rule::exists('stores', 'id')->where('company_id', $user->company_id)],
+            'category' => ['bail', 'nullable', 'integer'],
+            'coupon_name' => 'required|string|max:190',
+            'price' => $money,
+            'store_pay_price' => array_merge($money, ['lte:price']),
+            'cource_time' => 'bail|required|integer|min:'.$minMinutes.'|max:2147483647',
+            'cource_start' => $date,
+            'detail' => 'required|string',
+            'start_date' => $date,
+            'end_date' => $date,
+        ];
+        // 分類を指定しない場合は従来どおり0で保存する。
+        if ($request->input('category')) {
+            $rules['category'][] = Rule::exists('coupon_categories', 'id')->where('company_id', $user->company_id);
+        }
+
+        // どれか1枚でも不正な場合は、画像の保存を開始しない。
+        foreach (Coupons::imageInputs() as $input => $field) {
+            $rules[$input] = 'bail|nullable|file|max:1024000|mimetypes:image/*';
+        }
+        $validator = Validator::make($request->all(), $rules, [
+            'required' => ':attributeを入力してください。',
+            'string' => ':attributeを正しく入力してください。',
+            'integer' => ':attributeは整数で入力してください。',
+            'store_name.required' => '店舗を選択してください。',
+            'store_name.exists' => '所属する店舗を選択してください。',
+            'category.exists' => '所属する会社のクーポン分類を選択してください。',
+            'coupon_name.max' => 'クーポン名は190文字以内で入力してください。',
+            'min' => ':attributeは:min円以上にしてください。',
+            'max' => ':attributeは:max以下にしてください。',
+            'store_pay_price.lte' => '店舗支払金額は定価以下にしてください。',
+            'cource_time.min' => 'コース時間は:min分以上にしてください。',
+            'date_format' => ':attributeを正しい日時で入力してください。',
+            'file' => '画像ファイルを選択してください。',
+            'mimetypes' => '画像ファイルを選択してください。',
+            'images*.max' => 'ファイルサイズが1GBを超えています。',
+            'uploaded' => '画像をアップロードできませんでした。ファイルを確認してください。',
+        ], [
+            'store_name' => '店舗', 'category' => 'クーポン分類', 'coupon_name' => 'クーポン名',
+            'price' => '定価', 'store_pay_price' => '店舗支払金額', 'detail' => '説明',
+            'cource_time' => 'コース時間', 'cource_start' => 'コース開始時間',
+            'start_date' => '掲載期間開始日時', 'end_date' => '掲載期間終了日時',
+        ]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($formUrl);
+        }
+
+        // 入力は分単位。開始はその分の00秒、掲載終了は59秒まで含める。
+        $data = $validator->validated();
+        $start = Carbon::parse($data['start_date'])->startOfMinute();
+        $end = Carbon::parse($data['end_date'])->second(59);
+        $course = Carbon::parse($data['cource_start'])->startOfMinute();
+        $now = now();
+        $errors = [];
+        if ($start > $end) {
+            $errors['end_date'] = '掲載期間終了日時は開始日時より後にしてください。';
+        } elseif ($end <= $now->copy()->addMinutes(30)) {
+            $errors['end_date'] = '掲載期間終了日時は現在時刻より30分以上後に設定してください。';
+        }
+        if ($course <= $now->copy()->addHour()) {
+            $errors['cource_start'] = 'コース開始時間は現在時刻より1時間以上後に設定してください。';
+        } elseif ($course <= $end->copy()->addMinutes(30)) {
+            $errors['cource_start'] = 'コース開始時間は掲載期間終了日時より30分以上後に設定してください。';
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors)->redirectTo($formUrl);
+        }
+
+        return Coupons::pricing((int) $data['price'], (int) $data['store_pay_price']) + [
+            'coupon_name' => $data['coupon_name'],
+            'store_id' => $data['store_name'],
+            'category_id' => $data['category'] ?? 0,
+            'cource_time' => $data['cource_time'],
+            'cource_start' => $course->toDateTimeString(),
+            'day_of_the_week' => $course->dayOfWeek,
+            'detail' => $data['detail'],
+            'expire_start_date' => $start->toDateTimeString(),
+            'expire_end_date' => $end->toDateTimeString(),
+            'updated_by' => $user->id,
         ];
     }
 
-    private function buildCouponImageArray(array $request, $existingCoupon = null, $deleteOldFiles = false)
+    private function buildCouponImageArray(Request $request, ?Coupons $existingCoupon, string $formUrl): array
     {
-        $coupon_image_array = [];
-        $delete_images = $request['delete_images'] ?? [];
-
-        if (!is_array($delete_images)) {
-            $delete_images = [];
-        }
-
-        foreach ($this->couponImageFields() as $input_name => $field_name) {
-            $old_path = $existingCoupon ? ($existingCoupon->{$field_name} ?? null) : null;
-
-            if ($existingCoupon) {
-                $coupon_image_array[$field_name] = $old_path;
-            }
-
-            if (in_array($field_name, $delete_images, true)) {
-                if ($deleteOldFiles && $old_path) {
-                    if (Storage::disk('pub_images')->exists($old_path)) {
-                        Storage::disk('pub_images')->delete($old_path);
+        $images = [];
+        $newPaths = [];
+        $deleted = $request->input('delete_images', []);
+        foreach (Coupons::imageInputs() as $input => $field) {
+            $path = is_array($deleted) && in_array($field, $deleted, true) ? null : ($existingCoupon->{$field} ?? null);
+            if ($file = $request->file($input)) {
+                try {
+                    // 書き込み途中で失敗したファイルも回収できるよう、先に新規パスだけを記録する。
+                    $name = $file->hashName();
+                    $path = 'coupon_image/'.$name;
+                    $newPaths[] = $path;
+                    foreach (['pub_images', 's3'] as $disk) {
+                        $storage = Storage::disk($disk);
+                        // ローカル環境で両方が同じフォルダを指す場合は、二重に書き込まない。
+                        if ($disk === 's3' && config('filesystems.disks.s3.driver') === 'local'
+                            && $storage->path('') === Storage::disk('pub_images')->path('')) {
+                            continue;
+                        }
+                        if (!$storage->putFileAs('coupon_image', $file, $name)) {
+                            throw new \RuntimeException("クーポン画像を{$disk}に保存できませんでした。");
+                        }
                     }
-                    if (Storage::disk('s3')->exists($old_path)) {
-                        Storage::disk('s3')->delete($old_path);
-                    }
-                }
-                /*
-                if ($deleteOldFiles && $old_path && Storage::disk('pub_images')->exists($old_path)) {
-                    Storage::disk('pub_images')->delete($old_path);
-                }
-                */
-                $coupon_image_array[$field_name] = null;
-                $old_path = null;
-            }
-
-            if (!isset($request[$input_name]) || !$request[$input_name]) {
-                continue;
-            }
-
-            $file = $request[$input_name];
-            $maxSize = 1000 * 1024 * 1024;
-
-            if ($file->getSize() > $maxSize) {
-                return [
-                    'error' => true,
-                    'message' => 'ファイルサイズが1GBを超えています。',
-                    'data' => [],
-                ];
-            }
-
-            if (strpos($file->getMimeType(), 'image') === false) {
-                return [
-                    'error' => true,
-                    'message' => '画像ファイルを選択してください。',
-                    'data' => [],
-                ];
-            }
-
-            $img_path = $file->store('coupon_image', 'pub_images');
-
-            // 同じパスでS3にも保存する
-            $stream = fopen($file->getRealPath(), 'r');
-            Storage::disk('s3')->put($img_path, $stream);
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-
-            if ($deleteOldFiles && $old_path) {
-                if (Storage::disk('pub_images')->exists($old_path)) {
-                    Storage::disk('pub_images')->delete($old_path);
-                }
-                if (Storage::disk('s3')->exists($old_path)) {
-                    Storage::disk('s3')->delete($old_path);
+                } catch (\Throwable $e) {
+                    Coupons::deleteUnusedImages($newPaths);
+                    report($e);
+                    throw ValidationException::withMessages([
+                        'images' => 'クーポン画像を保存できませんでした。画像を選び直して、もう一度お試しください。',
+                    ])->redirectTo($formUrl);
                 }
             }
-            /*
-            if ($deleteOldFiles && $old_path && Storage::disk('pub_images')->exists($old_path)) {
-                Storage::disk('pub_images')->delete($old_path);
-            }
-            */
-
-            $coupon_image_array[$field_name] = $img_path;
-        }
-
-        $coupon_image_array = $this->compactCouponImages($coupon_image_array);
-
-        return [
-            'error' => false,
-            'message' => null,
-            'data' => $coupon_image_array,
-        ];
-    }
-
-    private function compactCouponImages(array $coupon_image_array)
-    {
-        $fields = array_values($this->couponImageFields());
-        $paths = [];
-
-        foreach ($fields as $field_name) {
-            if (!empty($coupon_image_array[$field_name])) {
-                $paths[] = $coupon_image_array[$field_name];
+            if ($path) {
+                $images[] = $path;
             }
         }
 
-        $compacted = [];
-        foreach ($fields as $index => $field_name) {
-            $compacted[$field_name] = $paths[$index] ?? null;
-        }
-
-        return $compacted;
+        // 削除後に残る画像を先頭から詰め、残りの列は空にする。
+        return array_combine(Coupons::IMAGE_FIELDS, array_pad($images, count(Coupons::IMAGE_FIELDS), null));
     }
 
     public function delete(Request $request)
     {
-        $user = Auth::guard('store_user')->user(); //ユーザー情報
-        $coupons = Coupons::select('coupons.*','stores.store_name')->join('stores', 'coupons.store_id', '=', 'stores.id')->where('coupons.company_id', $user->company_id)->get(); //クーポン情報
-        $stores = Stores::select()->where('company_id', $user->company_id)->get(); //stores情報
-        $request = $request->all();
-
-        $coupon_id = $request['ci'];
-        $coupon_data = Coupons::where('id', $coupon_id)->where('coupons.company_id', $user->company_id)->first(); //クーポン情報
-
-        if ($coupon_data) {
-            //一旦物理削除
-            Coupons::where('id', $coupon_id)->delete();
-
-            $image_fields = ['img_url', 'img_url_2', 'img_url_3', 'img_url_4', 'img_url_5'];
-
-            foreach ($image_fields as $field) {
-                $path = $coupon_data->{$field};
-
-                if (!$path) {
-                    continue;
-                }
-
-                if (Storage::disk('s3')->exists($path)) {
-                    Storage::disk('s3')->delete($path);
-                }
-            }
-
-            if ($coupon_data->img_url && File::exists('assets/images/'. $coupon_data->img_url)) {
-                File::delete('assets/images/'. $coupon_data->img_url);
-            }
-            if ($coupon_data->img_url_2 && File::exists('assets/images/'. $coupon_data->img_url_2)) {
-                File::delete('assets/images/'. $coupon_data->img_url_2);
-            }
-            if ($coupon_data->img_url_3 && File::exists('assets/images/'. $coupon_data->img_url_3)) {
-                File::delete('assets/images/'. $coupon_data->img_url_3);
-            }
-            if ($coupon_data->img_url_4 && File::exists('assets/images/'. $coupon_data->img_url_4)) {
-                File::delete('assets/images/'. $coupon_data->img_url_4);
-            }
-            if ($coupon_data->img_url_5 && File::exists('assets/images/'. $coupon_data->img_url_5)) {
-                File::delete('assets/images/'. $coupon_data->img_url_5);
-            }
-        } else {
-            abort(404);
+        $user = Auth::guard('store_user')->user();
+        $id = $request->validate(['ci' => 'required|integer|min:1'])['ci'];
+        $coupon = Coupons::whereKey($id)->where('company_id', $user->company_id)->firstOrFail();
+        if (!$coupon->deleteIfAvailable()) {
+            return redirect()->route('store.coupon.detail', ['ci' => $id])
+                ->with('coupon_error', '購入済みまたは決済手続き中のクーポンは削除できません。');
         }
 
-        return redirect('/store/coupon');
+        return redirect()->route('store.coupon');
     }
 
     public function detail(Request $request)
     {
         $user = Auth::guard('store_user')->user(); //ユーザー情報
-        $stores = Stores::select()->where('company_id', $user->company_id)->where('company_id', $user->company_id)->get(); //stores情報
-        $categories = CouponCategories::where('company_id', $user->company_id)->get(); //分類情報
 
         if(!isset($request['ci'])) {
             abort(404);
         }
 
         $coupon_id = $request['ci'];
-        $coupon_data = Coupons::select('coupons.*', 'stores.store_name', 'coupon_categories.category_name')
-                        ->join('stores', 'coupons.store_id', '=', 'stores.id')
-                        ->leftjoin('coupon_categories', 'coupons.category_id', '=', 'coupon_categories.id')
-                        ->where('coupons.id', $coupon_id)->where('coupons.company_id', $user->company_id)->first(); //クーポン情報
+        $coupon_data = Coupons::forManagement()->addSelect('coupon_categories.category_name')
+            ->leftJoin('coupon_categories', function ($join) {
+                $join->on('coupons.category_id', '=', 'coupon_categories.id')
+                    ->on('coupons.company_id', '=', 'coupon_categories.company_id');
+            })
+            ->where('coupons.company_id', $user->company_id)->where('stores.company_id', $user->company_id)
+            ->where('coupons.id', $coupon_id)->firstOrFail();
 
-        if(!$coupon_data) {
-            abort(404);
-        }
-
-        //購入データ
-        $purchase_coupon_data = PurchaseCoupos::select()
-            ->join('users', 'purchase_coupons.purchase_user_id', '=', 'users.id')
-            ->where('coupon_id', $coupon_data->id)->where('purchase_coupons.company_id', $user->company_id)
-            ->orderBy('purchase_coupons.created_at', 'ASC')
-            ->get();
-
-        return view('store.coupon.detail', compact('user', 'stores', 'coupon_data', 'purchase_coupon_data'));
+        $purchase_coupon_data = $coupon_data->purchaseRecords()
+            ->where('purchase_coupons.company_id', $user->company_id)->get();
+        return view('store.coupon.detail', compact('user', 'coupon_data', 'purchase_coupon_data') + $coupon_data->changeOptions());
     }
 
     //クーポン分類

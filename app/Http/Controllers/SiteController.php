@@ -7,6 +7,8 @@ use App\Models\PurchaseCoupos;
 use App\Models\SpecialFutures;
 use App\Models\StripeLogs;
 use App\Models\Zipcodes;
+use App\Services\CouponCheckoutService;
+use App\Services\ReservationRefundService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -14,10 +16,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
-use Stripe\Stripe;
+use Stripe\Webhook;
 
 class SiteController extends Controller
 {
+    private const PAYMENT_UNKNOWN = '決済結果を確認できません。再操作せず運営にお問い合わせください。';
+
     public function list()
     {
         return view('site.list');
@@ -28,131 +32,75 @@ class SiteController extends Controller
         return view('site.cart');
     }
 
+    /** 確認画面・カード決済・本人認証の復帰時に同じ販売条件と料金を参照する。 */
+    private function checkoutCoupon(string $code)
+    {
+        return Coupons::select(Coupons::SUMMARY_COLUMNS)->addSelect('coupons.id', 'coupons.store_id', 'coupons.img_url')
+            ->withStoreByCode($code)->purchasableAt(now())->first();
+    }
+
     public function checkout(Request $request)
     {
         $coupon_code = $request->query('cid');
         abort_unless(is_string($coupon_code) && $coupon_code !== '', 404);
-        // 決済処理と同じ販売状態・割引率を参照して、請求される金額を表示する。
-        $coupon = Coupons::select(Coupons::SUMMARY_COLUMNS)
-            ->withStoreByCode($coupon_code)
-            ->onSaleAt(now())
-            ->firstOrFail();
+        $coupon = $this->checkoutCoupon($coupon_code);
+        abort_unless($coupon, 404);
 
         $filters = $this->couponFilters($request, true);
-        return view('site.checkout', compact('coupon', 'filters'));
+        $stripeKey = CouponCheckoutService::cardKey();
+        return view('site.checkout', compact('coupon', 'filters', 'stripeKey'));
     }
 
-    public function charge(Request $request)
+    public function charge(Request $request, CouponCheckoutService $checkout)
     {
-        $user = Auth::guard('web')->user();
-        $coupon_code = $request->cid;
-
-        if (!is_string($coupon_code) || $coupon_code === '') {
-            return response()->json(['success' => false, 'message' => 'クーポンが見つかりません'], 422);
+        $code = $request->cid;
+        $method = $request->payment_method_id;
+        if (!is_string($code) || $code === '' || !is_string($method) || $method === '' || $request->payment_intent_id) {
+            return response()->json(['success' => false, 'message' => 'クーポンとカード情報をご確認ください。'], 422);
+        }
+        if (!CouponCheckoutService::cardKey()) {
+            return response()->json(['success' => false, 'code' => 'payment_unavailable',
+                'message' => CouponCheckoutService::CARD_UNAVAILABLE], 503);
         }
 
-        $coupon = Coupons::select('coupons.discount_rate', 'coupons.service_price', 'coupons.original_service_price')
-            ->withStoreByCode($coupon_code)
-            ->onSaleAt(now())
-            ->first();
-
+        $coupon = $this->checkoutCoupon($code);
         if (!$coupon) {
-            return response()->json(['success' => false, 'message' => 'このクーポンは購入することができません'], 422);
+            return response()->json(['success' => false, 'message' => 'このクーポンは購入できません。'], 409);
         }
-
-        $amount = $coupon->reservation_fee;
-
-        Stripe::setApiKey(config('services.stripe.secret'));
-
-        //決済ログ初期値
-        $log_data = [
-            'coupon_code'       => $coupon_code,
-            'user_id'           => $user->id,
-            'payment_method_id' => $request->payment_method_id,
-            'amount'            => $amount,
-            'currency'          => 'jpy',
-            'status'            => 'failed', //一旦failed
-            'error_code'        => null,
-            'error_message'     => null,
-            'decline_code'      => null,
-            'stripe_response'   => null,
-        ];
+        // 古い画面で金額や利用枠を確認できない場合も、決済を始めず再確認を求める。
+        if ($request->input('fee') !== (string) $coupon->reservation_fee
+            || $request->input('total') !== (string) $coupon->customer_total
+            || $request->input('slot') !== $coupon->id.'@'.$coupon->cource_start) {
+            return response()->json(['success' => false, 'message' => 'ページを更新して購入内容を再度ご確認ください。'], 409);
+        }
 
         try {
-            if ($request->payment_intent_id) {
-                // 3DS認証済み
-                $paymentIntent = PaymentIntent::retrieve($request->payment_intent_id);
-            } else {
-                //新規PaymentIntentを作成
-                $paymentIntent = PaymentIntent::create([
-                    'amount'              => $amount,
-                    'currency'            => 'jpy',
-                    'payment_method'      => $request->payment_method_id,
-                    'confirmation_method' => 'manual',
-                    'confirm'             => true,
-                    'return_url'          => route('checkout.3ds_callback', ['cid' => $coupon_code]),
-                ]);
-            }
-
-            //レスポンスログ
-            $log_data['payment_intent_id'] = $paymentIntent->id;
-            $log_data['status']            = $paymentIntent->status;
-
-            $intentArray = $paymentIntent->toArray();
-            $log_data['stripe_response']   = json_encode([
-                'card_brand' => $intentArray['charges']['data'][0]['payment_method_details']['card']['brand'] ?? null,
-                'card_last4' => $intentArray['charges']['data'][0]['payment_method_details']['card']['last4'] ?? null,
-            ]);
-
-            //3Dセキュア認証
-            if ($paymentIntent->status === 'requires_action') {
-                StripeLogs::create($log_data);
-                return response()->json([
-                    'success'        => false,
-                    'requires_action' => true,
-                    'payment_intent_id'         => $paymentIntent->id,
-                    'client_secret'  => $paymentIntent->client_secret,
-                ]);
-            }
-
-            //成功
-            if ($paymentIntent->status === 'succeeded') {
-                StripeLogs::create($log_data);
-                return response()->json([
-                    'success'    => true,
-                    'payment_id' => $paymentIntent->id,
-                    'redirect'   => route('checkout.complete', [
-                        'cid' => $coupon_code,
-                        'payment_id' => $paymentIntent->id,
-                    ]),
-                ]);
-            }
-
-            $log_data['error_message'] = 'exeption error: ' . $paymentIntent->status;
-            StripeLogs::create($log_data);
-            return response()->json(['success' => false, 'message' => '決済処理に失敗しました'], 500);
-
+            $intent = $checkout->start($coupon, Auth::guard('web')->id(), $method);
         } catch (\Stripe\Exception\CardException $e) {
-            //カードエラー
-            $log_data['error_code']    = $e->getStripeCode();
-            $log_data['error_message'] = $e->getMessage();
-            $log_data['decline_code']  = $e->getDeclineCode();
-
-            $log_data['stripe_response'] = null;
-            StripeLogs::create($log_data);
-
-            return response()->json([
-                'success' => false,
-                'message' => $this->getCardErrorMessage($e->getDeclineCode()), //エラーメッセージ変換
-            ], 422);
-
-        } catch (\Exception $e) {
-            // その他エラー
-            $log_data['error_message'] = $e->getMessage();
-            StripeLogs::create($log_data);
-
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => $this->getCardErrorMessage($e->getDeclineCode())], 422);
+        } catch (\Stripe\Exception\ApiErrorException $e) {
+            Log::warning('カード決済の結果を確認できませんでした', ['request_id' => $e->getRequestId()]);
+            return response()->json(['success' => false, 'message' => self::PAYMENT_UNKNOWN], 503);
         }
+
+        if ($intent->status === PaymentIntent::STATUS_REQUIRES_ACTION) {
+            return response()->json([
+                'success' => false, 'requires_action' => true,
+                'payment_intent_id' => $intent->id, 'client_secret' => $intent->client_secret,
+                'redirect' => route('checkout.3ds_callback', ['cid' => $code, 'payment_intent' => $intent->id]),
+            ]);
+        }
+        if ($intent->status === PaymentIntent::STATUS_SUCCEEDED) {
+            return response()->json([
+                'success' => true, 'payment_id' => $intent->id,
+                'redirect' => route('checkout.complete', ['cid' => $code, 'payment_id' => $intent->id]),
+            ]);
+        }
+        if ($intent->status === PaymentIntent::STATUS_CANCELED) {
+            return response()->json(['success' => false, 'message' => '決済は取り消されました。購入内容を再度ご確認ください。'], 422);
+        }
+
+        return response()->json(['success' => false, 'message' => self::PAYMENT_UNKNOWN], 503);
     }
 
     private function getCardErrorMessage(?string $declineCode): string
@@ -172,135 +120,63 @@ class SiteController extends Controller
         return $messages[$declineCode] ?? 'カードが拒否されました。別のカードをお試しください。';
     }
 
-    public function threeDsCallback(Request $request)
+    public function threeDsCallback(Request $request, CouponCheckoutService $checkout)
     {
-        $coupon_code       = $request->cid;
-        $payment_intent_id = $request->payment_intent;
-
-        Stripe::setApiKey(config('services.stripe.secret'));
-
-        try {
-            $paymentIntent = PaymentIntent::retrieve($payment_intent_id);
-
-            //requires_confirmationの場合は確定させる
-            if ($paymentIntent->status === 'requires_confirmation') {
-                $paymentIntent->confirm([
-                    'return_url' => route('checkout.3ds_callback', ['cid' => $coupon_code]),
-                ]);
-                $paymentIntent = PaymentIntent::retrieve($payment_intent_id);
-            }
-
-            if ($paymentIntent->status === 'succeeded') {
-                return redirect()->route('checkout.complete', [
-                    'cid'        => $coupon_code,
-                    'payment_id' => $payment_intent_id,
-                ]);
-            } else {
-                return redirect()->route('checkout', [
-                    'cid'       => $coupon_code,
-                    '3ds_error' => 1,
-                ]);
-            }
-
-        } catch (\Exception $e) {
-            Log::error($coupon_code. ': 3ds_callback error');
-            Log::error($e->getMessage());
-
-            return redirect()->route('checkout', [
-                'cid'       => $coupon_code,
-                '3ds_error' => 1,
-            ]);
+        $code = $request->cid;
+        $paymentId = $request->payment_intent;
+        abort_unless(is_string($code) && $code !== '' && is_string($paymentId) && $paymentId !== '', 404);
+        $userId = Auth::guard('web')->id();
+        $log = StripeLogs::where('payment_intent_id', $paymentId)->where('user_id', $userId)
+            ->where('coupon_code', $code)->whereNotNull('checkout_coupon_id')->first();
+        $complete = route('checkout.complete', ['cid' => $code, 'payment_id' => $paymentId]);
+        if (!$log) {
+            // 購入確定済みの戻り操作では再度カードを確定しない。
+            $paid = PurchaseCoupos::where('payment_id', $paymentId)->where('purchase_user_id', $userId)
+                ->where('coupon_code', $code)->exists();
+            return $paid ? redirect($complete) : redirect()->route('purchaseHistory')->withErrors(self::PAYMENT_UNKNOWN);
         }
+
+        // 認証中に決済設定が外れた場合も、未確定の支払いを新たに確定しない。
+        if (!CouponCheckoutService::cardKey()) {
+            return redirect()->route('purchaseHistory')->withErrors(self::PAYMENT_UNKNOWN);
+        }
+        try {
+            $intent = $checkout->resume($log, $request->boolean('aborted'));
+            if ($intent->status === PaymentIntent::STATUS_SUCCEEDED) {
+                return redirect($complete);
+            }
+            $cancelled = $intent->status === PaymentIntent::STATUS_CANCELED;
+        } catch (\Stripe\Exception\CardException $e) {
+            $cancelled = true;
+        } catch (\Stripe\Exception\ApiErrorException $e) {
+            Log::warning('本人認証後の決済結果を確認できませんでした', ['request_id' => $e->getRequestId()]);
+            $cancelled = false;
+        }
+
+        if ($cancelled) {
+            // 認証中に販売が終了した枠は、既に開けない購入画面へ戻さない。
+            return $this->checkoutCoupon($code)
+                ? redirect()->route('checkout', ['cid' => $code, '3ds_error' => 1])
+                : redirect()->route('purchaseHistory')->withErrors('販売が終了したため決済を取り消しました。');
+        }
+        return redirect()->route('purchaseHistory')->withErrors(self::PAYMENT_UNKNOWN);
     }
 
+    /** 購入は決済成功時に登録済み。完了画面の再読み込みでは決済も登録も行わない。 */
     public function checkoutComplete(Request $request)
     {
-        $date = now();
-        //ユーザー情報
-        $user = Auth::guard('web')->user();
+        $code = $request->cid;
+        $paymentId = $request->payment_id;
+        abort_unless(is_string($code) && $code !== '' && is_string($paymentId) && $paymentId !== '', 404);
 
-        //payment_idチェック
-        if (!$request->payment_id) {
-            Log::error($user->id.' : credit complete not paymentid error');
-            abort(500);
+        $order = $this->purchaseQuery(Auth::guard('web')->id())
+            ->addSelect('stores.url', 'stores.line_2', 'stores.station_2', 'stores.transportation_2', 'stores.time_2')
+            ->where('purchase_coupons.payment_id', $paymentId)
+            ->where('purchase_coupons.coupon_code', $code)->firstOrFail();
+        if ($order->cancel_flg) {
+            return redirect()->route('purchaseHistory');
         }
-        Stripe::setApiKey(config('services.stripe.secret'));
-        try {
-            $paymentIntent = PaymentIntent::retrieve($request->payment_id);
-            if ($paymentIntent->status !== 'succeeded') {
-                Log::error($user->id.' : credit complete not success error');
-                abort(500);
-            }
-        } catch (\Exception $e) {
-            Log::error('credit complete stripe error:'.$user->id);
-            Log::error($e->getMessage());
-            abort(500);
-        }
-
-        //クーポン情報
-        $coupon_code = !empty($request->input('cid')) ? $request->input('cid') : "";
-
-        if (!$coupon_code) {
-            Log::error($user->id. ':credit complete not coupon code error');
-            abort(500);
-        } else {
-            $coupon = Coupons::select(
-                    'coupons.id', 'coupons.coupon_code', 'coupons.company_id', 'coupons.store_id', 'coupons.status',
-                    'coupons.coupon_name', 'coupons.cource_start',
-                    'coupons.discount_rate', 'coupons.service_price', 'coupons.original_service_price',
-                    'stores.store_name', 'stores.phone_number', 'stores.url',
-                    'stores.line', 'stores.station', 'stores.transportation', 'stores.time',
-                    'stores.line_2', 'stores.station_2', 'stores.transportation_2', 'stores.time_2', 'stores.google_map_embed_url')
-                ->withStoreByCode($coupon_code)
-                ->inSalesPeriod($date)
-                ->first();
-
-            if (!$coupon) {
-                Log::error($user->id. ':credit complete not coupon data error');
-                abort(500);
-            }
-
-            // 決済中に売り切れた場合は掲載終了と区別して記録する。
-            if ($coupon->status != 0) {
-                Log::error($user->id. ':credit complete coupon status error');
-                abort(500);
-            }
-
-            //購入
-            DB::beginTransaction();
-            try {
-                //購入コード生成
-                $purchase_code = 'PU'.rand(1000000, 9999999);
-
-                $purchase_coupon_array = array();
-                $purchase_coupon_array['purchase_code'] = $purchase_code;
-                $purchase_coupon_array['coupon_id'] = $coupon->id;
-                $purchase_coupon_array['coupon_code'] = $coupon->coupon_code;
-                $purchase_coupon_array['company_id'] = $coupon->company_id;
-                $purchase_coupon_array['store_id'] = $coupon->store_id;
-                $purchase_coupon_array['purchase_user_id'] = $user->id;
-                $purchase_coupon_array['purchase_date'] = now();
-                $purchase_coupon_array['status'] = 0;
-                $purchase_coupon_array['payment_id'] = $request->payment_id ?? '';
-                $purchase_coupon_array['payment_amount'] = $coupon->reservation_fee;
-                $purchase_coupon_array['cancel_flg'] = 0;
-                $purchase_coupon_array['created_by'] = $user->id;
-                $purchase_coupon_array['updated_by'] = $user->id;
-
-                PurchaseCoupos::create($purchase_coupon_array);
-
-                Coupons::where('id', $coupon->id)->update([
-                    'status' => 1 //購入済み
-                ]);
-
-                DB::commit();
-            } catch (\Exception $e) {
-                Log::error($user->id. ':credit complete registation error');
-                DB::rollback();
-                abort(500);
-            }
-        }
-        return view('site.checkout_complete', compact('coupon'));
+        return view('site.checkout_complete', compact('order'));
     }
 
     public function couponlist(Request $request)
@@ -456,7 +332,7 @@ class SiteController extends Controller
         )
             ->withStoreByCode($coupon_code)
             ->leftJoin('zipcodes', 'stores.postal_code', '=', 'zipcodes.zipcode')
-            ->onSaleAt($date)
+            ->purchasableAt($date)
             ->firstOrFail();
 
         // 同じエリアから、表示中のクーポンを除いた販売中の枠を最大4件まで表示する。
@@ -470,82 +346,193 @@ class SiteController extends Controller
         return view('site.coupondetail', compact('coupon', 'same_area_coupons', 'filters'));
     }
 
-    public function purchaseHistory()
+    /** 購入履歴と各完了画面で、再販・削除後も元の注文と店舗を参照する。 */
+    private function purchaseQuery(int $userId)
     {
-        $user = Auth::guard('web')->user(); //ユーザー情報
-
-        $purchase_coupons = Coupons::select(
-                'coupons.img_url', 'coupons.cource_start',
-                'coupons.discount_rate', 'coupons.price', 'coupons.store_pay_price',
+        return Coupons::from('purchase_coupons')->select(
+                'coupons.img_url', 'coupons.coupon_name', 'coupons.cource_start', 'coupons.cource_time',
+                'coupons.price', 'coupons.store_pay_price', 'coupons.discount_rate',
                 'stores.store_name',
                 'stores.phone_number',
                 'stores.genre',
+                'stores.line',
+                'stores.google_map_embed_url',
                 'stores.station',
                 'stores.transportation',
                 'stores.time',
                 'stores.address1',
                 'stores.address2',
                 'stores.address3',
+                'purchase_coupons.id as purchase_id',
                 'purchase_coupons.purchase_code',
                 'purchase_coupons.purchase_date',
+                'purchase_coupons.cancel_flg',
+                'purchase_coupons.cancel_date',
+                'purchase_coupons.payment_id',
                 'purchase_coupons.payment_amount',
             )
-            ->join('stores', 'coupons.store_id', '=', 'stores.id')
-            ->join('purchase_coupons', 'coupons.id', '=', 'purchase_coupons.coupon_id')
-            ->where('coupons.status', 1)
-            ->where('purchase_coupons.cancel_flg', 0)
-            ->where('purchase_coupons.purchase_user_id', '=', $user->id)
-            ->orderBy('purchase_coupons.purchase_date', 'DESC')
-            ->limit(20)
-            ->get();
-
-        return view('site.purchase_history', compact('purchase_coupons'));
+            ->selectSub(fn ($log) => Coupons::selectPaidTotal($log), 'paid_total')
+            ->leftJoin('coupons', 'coupons.id', '=', 'purchase_coupons.coupon_id')
+            ->leftJoin('stores', 'stores.id', '=', 'purchase_coupons.store_id')
+            ->where('purchase_coupons.purchase_user_id', $userId)
+            ->where(function ($query) {
+                $query->where('coupons.status', 1)->orWhere('purchase_coupons.cancel_flg', 1);
+            });
     }
 
-    public function purchaseCancel(Request $request)
+    public function purchaseHistory()
     {
-        if (!isset($request['purchase_code']) || !isset($request['cancel_reason'])) {
-            abort(404);
+        $now = now();
+        $userId = Auth::guard('web')->id();
+        $history = $this->purchaseQuery($userId);
+
+        // 返金通知の反映をまたいで同じ購入が両タブに出ないよう、同一時点で読み取る。
+        [$periods, $refunds] = DB::transaction(function () use ($history, $now, $userId) {
+            // タブごとに表示中の4件だけを取得し、古い注文も最後まで確認できるようにする。
+            $upcoming = (clone $history)->where('purchase_coupons.cancel_flg', 0)
+                ->where('coupons.cource_start', '>', $now)
+                ->orderBy('coupons.cource_start')->orderBy('purchase_coupons.id')->paginate(4, ['*'], 'upcoming');
+            $past = $history->where(function ($query) use ($now) {
+                $query->where('purchase_coupons.cancel_flg', 1)
+                    ->orWhere('coupons.cource_start', '<=', $now)->orWhereNull('coupons.cource_start');
+            })
+                ->orderByRaw('COALESCE(purchase_coupons.cancel_date, purchase_coupons.purchase_date) DESC')
+                ->orderByDesc('purchase_coupons.id')->paginate(4, ['*'], 'past');
+
+            $orders = $upcoming->getCollection()->concat($past->getCollection());
+            return [compact('upcoming', 'past'), $this->historyRefunds($orders, $userId)];
+        });
+
+        $states = [];
+        foreach ($periods as $key => $items) {
+            // キャンセルなどで最終ページが空になった場合は残っているページへ戻す。
+            $other = $key === 'past' ? 'upcoming' : 'past';
+            $items->appends(['tab' => $key, $other => $periods[$other]->currentPage()]);
+            if ($items->currentPage() > $items->lastPage()) {
+                return redirect()->to($items->url($items->lastPage()));
+            }
+            foreach ($items as $order) {
+                $id = $order->purchase_id;
+                $states[$id] = ReservationRefundService::historyStatus($order, $refunds[$id] ?? null, $now);
+            }
+        }
+        return view('site.purchase_history', compact('periods', 'now', 'states'));
+    }
+
+    /** 表示する購入分の返金ログをまとめて取得し、決済IDと購入IDが一致する最新の依頼を使う。 */
+    private function historyRefunds($purchases, $userId): array
+    {
+        $refunds = [];
+        $orders = $purchases->keyBy('purchase_id');
+        $paymentIds = $orders->pluck('payment_id')->filter();
+        if ($paymentIds->isEmpty()) {
+            return $refunds;
+        }
+        $logs = StripeLogs::where('user_id', $userId)
+            ->whereIn('payment_intent_id', $paymentIds)
+            ->where('status', 'like', 'refund:%')
+            ->latest('id')
+            ->get(['payment_intent_id', 'stripe_response', 'status', 'amount', 'currency']);
+        foreach ($logs as $log) {
+            $context = json_decode($log->stripe_response, true);
+            $id = $context['purchase_id'] ?? null;
+            $purchase = $orders->get($id);
+            if (!$purchase || isset($refunds[$id]) || $purchase->payment_id !== $log->payment_intent_id) {
+                continue;
+            }
+            $status = substr($log->status, strlen('refund:'));
+            if ($log->currency !== 'jpy' || (int) $log->amount !== (int) $purchase->payment_amount || $log->amount <= 0) {
+                $status = 'unknown';
+            }
+            // 再販売時に店舗が変更した日時やメニューを、元の予約として表示しない。
+            if ($purchase->cancel_flg && isset($context['slot'])) {
+                $purchase->coupon_name = $context['slot']['coupon_name'];
+                $purchase->cource_start = $context['slot']['cource_start'];
+                $purchase->cource_time = $context['slot']['cource_time'];
+            }
+            $refunds[$id] = $status;
+        }
+        return $refunds;
+    }
+
+    public function purchaseCancel(Request $request, ReservationRefundService $refunds)
+    {
+        $data = $request->validate([
+            'purchase_id' => ['required', 'integer', 'min:1'],
+            'purchase_code' => ['required', 'string'],
+            'cancel_reason' => ['required', 'integer', 'in:'.implode(',', array_keys(config('commons.cancel_reasons')))],
+        ]);
+
+        // 表示用の注文番号が重なっても、本人が選んだ購入の主キーで一件に絞る。
+        $purchase = PurchaseCoupos::select('purchase_coupons.id', 'purchase_coupons.coupon_id',
+                'purchase_coupons.payment_id', 'purchase_coupons.payment_amount', 'purchase_coupons.purchase_user_id',
+                'coupons.coupon_code', 'coupons.coupon_name', 'coupons.cource_start', 'coupons.cource_time')
+            ->join('coupons', 'coupons.id', '=', 'purchase_coupons.coupon_id')
+            ->whereKey($data['purchase_id'])
+            ->where('purchase_coupons.purchase_user_id', Auth::guard('web')->id())
+            ->where('purchase_coupons.purchase_code', $data['purchase_code'])
+            ->where('purchase_coupons.cancel_flg', 0)
+            ->where('coupons.status', 1)
+            ->firstOrFail();
+
+        $deadline = ReservationRefundService::cancellationDeadline($purchase->cource_start);
+        if (!$deadline || $deadline <= now()) {
+            return redirect()->route('purchaseHistory')->withErrors('キャンセルの受付時間を過ぎています。');
         }
 
-        $date = date('Y-m-d H:i:s');
-        $user = Auth::guard('web')->user(); //ユーザー情報
+        $status = $refunds->request($purchase, (int) $data['cancel_reason']);
+        if ($status !== Refund::STATUS_SUCCEEDED) {
+            return redirect()->route('purchaseHistory')->withErrors([
+                'refund_'.$status => ReservationRefundService::message($status),
+            ]);
+        }
 
-        //payment_intent_id取得
-        $purchase = PurchaseCoupos::where('purchase_code', $request['purchase_code'])->first();
+        return redirect()->route('purchase.cancel_complete')->with('cancelled_purchase_id', $purchase->id);
+    }
+
+    /** 署名を確認したStripeの決済・返金通知だけを処理する。 */
+    public function stripeWebhook(Request $request, ReservationRefundService $refunds, CouponCheckoutService $checkout)
+    {
+        $mode = CouponCheckoutService::webhookMode();
+        if (!$mode) {
+            return response('', 503);
+        }
 
         try {
-            Stripe::setApiKey(config('services.stripe.secret'));
-
-            //全額返金
-            Refund::create([
-                'payment_intent' => $purchase->payment_id,
-            ]);
-
-            //キャンセル済みに更新
-            $purchase->update([
-                'status'        => 2,
-                'cancel_flg' => 1,
-                'cancell_reason'  => $request['cancel_reason'],
-                'cancelled_date'  => $date,
-            ]);
-
-            Coupons::where('id', $purchase->coupon_id)->update([
-                'status' => 0 //キャンセルされた場合はステータス元に戻す
-            ]);
-
-        } catch (\Stripe\Exception\ApiErrorException $e) {
-            Log::error($user->id. ':credit cancel error'.$e->getMessage());
-            DB::rollback();
-            abort(500);
+            $event = Webhook::constructEvent($request->getContent(), (string) $request->header('Stripe-Signature'),
+                config('services.stripe.webhook_secret'));
+        } catch (\Stripe\Exception\SignatureVerificationException | \UnexpectedValueException $e) {
+            return response('', 400);
         }
 
-        return redirect()->route('purchase.cancel_complete');
+        // テスト用と本番用の通知を混在させず、関係のない通知には再送を求めない。
+        if (($event->livemode ?? null) !== ($mode === 'live')) {
+            return response()->noContent();
+        }
+
+        $object = $event->data->object ?? null;
+        if ($event->type === 'payment_intent.succeeded' && $object instanceof PaymentIntent) {
+            $checkout->complete($object);
+        } elseif (in_array($event->type, ['refund.created', 'refund.updated', 'refund.failed'], true)
+            && $object instanceof Refund) {
+            $refunds->record($object, null, $event->created ?? 0);
+        }
+
+        return response()->noContent();
     }
 
-    public function purchaseCancelComplete()
+    public function purchaseCancelComplete(Request $request)
     {
-        return view('site.cancel_complete');
+        // 完了画面の直接表示や、別会員のキャンセル情報の表示を防ぐ。
+        $id = $request->session()->get('cancelled_purchase_id');
+        $userId = Auth::guard('web')->id();
+        $order = $id ? $this->purchaseQuery($userId)->where('purchase_coupons.id', $id)
+            ->where('purchase_coupons.cancel_flg', 1)->first() : null;
+        // 返金確定時点のコースと日時を履歴と同じ方法で復元する。
+        if (!$order || ($this->historyRefunds(collect([$order]), $userId)[$id] ?? null) !== Refund::STATUS_SUCCEEDED) {
+            return redirect()->route('purchaseHistory');
+        }
+        return view('site.checkout_complete', compact('order'));
     }
 
     public function terms()

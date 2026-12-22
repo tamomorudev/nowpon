@@ -1,183 +1,120 @@
-/*
- * 購入履歴ページ用処理。
- * キャンセルモーダルへの購入情報反映と、購入履歴カードの4件ページングを行う。
- */
-document.addEventListener("DOMContentLoaded", function () {
-    const modal = document.getElementById("cancelModal");
-    const openButtons = document.querySelectorAll(".js-open-cancel-modal");
-    const closeButton = document.getElementById("closeCancelModal");
-    const modalImage = document.getElementById("cancelModalImage");
-    const cancelForm = document.querySelector(".cancel-modal-bottom form");
-    const cancelMsg = document.getElementById("cancelMessage");
-    let lastFocusedElement = null;
-
-    // モーダル内の同じclassを持つ表示箇所をまとめて更新する。
-    const setTextAll = function (selector, value) {
-        document.querySelectorAll(selector).forEach(function (element) {
-            element.textContent = value || "";
+// 利用予定と過去の購入履歴は、それぞれ最後に見ていたページを保持する。
+const historyTabs = document.querySelectorAll('.history-tabs button');
+historyTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => {
+        historyTabs.forEach(button => {
+            const selected = button === tab;
+            button.setAttribute('aria-selected', String(selected));
+            button.tabIndex = selected ? 0 : -1;
+            document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
         });
-    };
+    });
+    tab.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const next = historyTabs[1 - index];
+        next.focus();
+        next.click();
+    });
+});
 
-    const formatNumber = function (value) {
-        return Number(value || 0).toLocaleString();
-    };
+// ダイアログを開くたびに選択中の注文で全項目を更新し、前の注文の入力は残さない。
+const detail = document.getElementById('purchaseDetail');
+const cancel = detail.querySelector('.purchase-cancel');
+const form = cancel.querySelector('form');
+const reason = form.elements.cancel_reason;
+const check = form.querySelector('.cancel-check');
+const confirmation = form.querySelector('.cancel-confirm');
+const submit = form.querySelector('[type="submit"]');
+const map = detail.querySelector('.detail-map');
+const amounts = ['storeprice', 'serviceprice', 'totalprice', 'balance'];
 
-    const closeModal = function () {
-        if (!modal) return;
+function setConfirmation(visible) {
+    confirmation.hidden = !visible;
+    submit.disabled = !visible;
+    check.hidden = visible;
+}
 
-        modal.classList.remove("is-open");
-        modal.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("modal-open");
+document.querySelectorAll('.purchase-card').forEach(card => {
+    card.addEventListener('click', () => {
+        const order = card.dataset;
+        const cancelled = order.cancelled === '1';
+        const refunded = order.refunded === '1';
+        const summary = detail.querySelector('.detail-summary');
+        summary.replaceChildren(card.querySelector('.purchase-photo').cloneNode(true),
+            card.querySelector('.purchase-info').cloneNode(true));
 
-        if (lastFocusedElement) {
-            lastFocusedElement.focus();
-            lastFocusedElement = null;
-        }
-    };
-
-    const trapModalFocus = function (event) {
-        if (!modal || !modal.classList.contains("is-open") || event.key !== "Tab") return;
-
-        const focusable = Array.from(modal.querySelectorAll(
-            'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )).filter(function (element) { return !element.hidden && element.offsetParent !== null; });
-
-        if (focusable.length === 0) return;
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
-    };
-
-    // 購入履歴カードをクリックした時に、data属性からモーダルへ情報を流し込む。
-    if (modal && openButtons.length > 0) {
-        openButtons.forEach(function (button) {
-            button.addEventListener("click", function () {
-                const d = button.dataset;
-                lastFocusedElement = button;
-
-                // カードに写真があるときだけ同じ画像を表示する。
-                const photo = button.querySelector(".purchase-card-image");
-                modalImage.replaceChildren();
-                if (photo) {
-                    const image = photo.cloneNode();
-                    image.className = "cancel-item-image";
-                    image.alt = d.storename || "クーポン画像";
-                    modalImage.append(image);
-                }
-
-                const hiddenCode = document.querySelector(".modal-hidden-code");
-                if (hiddenCode) hiddenCode.value = d.code;
-
-                if (cancelForm && cancelMsg) {
-                    const canCancel = d.pat === "0";
-                    cancelForm.classList.toggle("is-hidden", !canCancel);
-
-                    if (d.pat === "1") {
-                        cancelMsg.textContent = "利用時間の1時間前を過ぎているため、キャンセルできません。";
-                    } else if (d.pat === "2") {
-                        cancelMsg.textContent = "利用日時を過ぎているため、キャンセルできません。";
-                    } else {
-                        cancelMsg.textContent = "";
-                    }
-                }
-
-                // 注文情報・店舗情報をモーダルに反映する。
-                setTextAll(".modal-pdate", d.pdate);
-                setTextAll(".modal-udate", d.udate);
-                setTextAll(".modal-code", d.code);
-                setTextAll(".modal-storeprice", formatNumber(d.storeprice));
-                setTextAll(".modal-serviceprice", formatNumber(d.serviceprice));
-                setTextAll(".modal-totalprice", formatNumber(d.totalprice));
-                setTextAll(".modal-storename", d.storename);
-                setTextAll(".modal-genre", d.genre);
-                setTextAll(".modal-tel", d.tel);
-                setTextAll(".modal-address", d.address);
-
-                modal.classList.add("is-open");
-                modal.setAttribute("aria-hidden", "false");
-                document.body.classList.add("modal-open");
-                if (closeButton) closeButton.focus();
-            });
+        // 予約のキャンセルと返金の確定は別に扱う。返金が確認できたときだけ明細から差し引く。
+        detail.querySelector('#detailTitle').textContent = cancelled ? '購入詳細（キャンセル済み）' : '購入内容の詳細';
+        detail.querySelector('.date-label').textContent = cancelled ? '利用予定日' : '利用日';
+        detail.querySelectorAll('[data-active-only]').forEach(row => { row.hidden = cancelled; });
+        detail.querySelectorAll('[data-cancelled-only]').forEach(row => { row.hidden = !cancelled; });
+        detail.querySelector('.refund-amount-label').textContent = card.querySelector('.fee-label')?.textContent || '';
+        detail.querySelector('.receipt-refund').hidden = !refunded;
+        detail.querySelector('.receipt-label').textContent = cancelled && !refunded ? '購入時の合計' : '合計';
+        detail.querySelector('.detail-store').hidden = !order.access && !order.address && !order.tel && !order.map;
+        detail.querySelector('[data-field="tel"]').parentElement.hidden = !order.tel;
+        const values = { ...order, balance: refunded ? 0 : order.serviceprice };
+        detail.querySelectorAll('[data-field]').forEach(element => {
+            const key = element.dataset.field;
+            element.textContent = amounts.includes(key) ? Number(values[key]).toLocaleString('ja-JP') : values[key];
         });
 
-        if (closeButton) {
-            closeButton.addEventListener("click", closeModal);
-        }
+        map.hidden = !order.map;
+        map.dataset.url = order.map;
+        form.reset();
+        form.elements.purchase_id.value = order.purchaseId;
+        form.elements.purchase_code.value = order.code;
+        cancel.hidden = order.canCancel !== '1';
+        cancel.open = false;
+        setConfirmation(false);
 
-        modal.addEventListener("click", function (event) {
-            if (event.target === modal) closeModal();
-        });
+        detail.showModal();
+        detail.scrollTop = 0;
+    });
+});
 
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") closeModal();
-            trapModalFocus(event);
-        });
+// 地図は実際に展開したときだけ読み込み、閉じたら前の店舗の地図を破棄する。
+map.addEventListener('toggle', () => {
+    if (!map.open || map.hidden) {
+        map.querySelector('iframe')?.remove();
+        return;
     }
+    const frame = document.createElement('iframe');
+    frame.title = '店舗の地図';
+    frame.src = map.dataset.url;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    map.append(frame);
+});
 
-    // 購入履歴カードを4件ずつ表示するページャー。
-    const ITEMS_PER_PAGE = 4;
-    const grid = document.querySelector(".purchase-history-grid");
-    const pager = document.getElementById("purchasePager");
+detail.querySelector('.detail-close').addEventListener('click', () => detail.close());
+detail.addEventListener('close', () => { map.open = false; });
+detail.addEventListener('click', event => {
+    if (event.target !== detail) return;
+    const rect = detail.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+        detail.close();
+    }
+});
 
-    if (!grid || !pager) return;
-
-    const getCards = function () {
-        return Array.from(grid.querySelectorAll(".purchase-card"));
-    };
-
-    const showPage = function (page) {
-        const cards = getCards();
-        const totalPages = Math.ceil(cards.length / ITEMS_PER_PAGE);
-
-        cards.forEach(function (card, index) {
-            const inPage = index >= (page - 1) * ITEMS_PER_PAGE && index < page * ITEMS_PER_PAGE;
-            card.hidden = !inPage;
-        });
-
-        renderPager(page, totalPages);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    const renderPager = function (current, total) {
-        pager.innerHTML = "";
-        if (total <= 1) return;
-
-        const prev = document.createElement("button");
-        prev.type = "button";
-        prev.className = "pager-btn pager-arrow";
-        prev.textContent = "‹";
-        prev.setAttribute("aria-label", "前のページ");
-        prev.disabled = current === 1;
-        prev.addEventListener("click", function () { showPage(current - 1); });
-        pager.appendChild(prev);
-
-        for (let page = 1; page <= total; page++) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "pager-btn" + (page === current ? " is-active" : "");
-            btn.textContent = page;
-            btn.setAttribute("aria-label", page + "ページ目");
-            if (page === current) btn.setAttribute("aria-current", "page");
-            btn.addEventListener("click", function () { showPage(page); });
-            pager.appendChild(btn);
-        }
-
-        const next = document.createElement("button");
-        next.type = "button";
-        next.className = "pager-btn pager-arrow";
-        next.textContent = "›";
-        next.setAttribute("aria-label", "次のページ");
-        next.disabled = current === total;
-        next.addEventListener("click", function () { showPage(current + 1); });
-        pager.appendChild(next);
-    };
-
-    showPage(1);
+// 理由を変更した場合はもう一度確認してから送信する。先頭の理由の値は「0」。
+reason.addEventListener('change', () => setConfirmation(false));
+cancel.addEventListener('toggle', () => {
+    if (!cancel.open) setConfirmation(false);
+});
+check.addEventListener('click', () => {
+    if (!reason.reportValidity()) return;
+    setConfirmation(true);
+    confirmation.querySelector('.cancel-back').focus();
+});
+form.querySelector('.cancel-back').addEventListener('click', () => {
+    setConfirmation(false);
+    reason.focus();
+});
+form.addEventListener('submit', event => {
+    if (cancel.hidden || confirmation.hidden || submit.disabled) {
+        event.preventDefault();
+        return;
+    }
+    submit.disabled = true;
 });

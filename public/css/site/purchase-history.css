@@ -1,449 +1,365 @@
-/*
- * 購入履歴・キャンセル完了ページ用スタイル。
- * 購入履歴カード、キャンセルモーダル、ページャーをまとめる。
- */
+/* 購入履歴。共通の配色・ボタン・ヘッダーを使い、一覧と詳細の文字色を揃える。 */
+.purchase-history {
+    --history-muted: #686058;
+    --history-tint: #faf6ef;
+    max-width: 1016px;
+    padding: 42px 32px 68px;
+    color: #462f22;
+}
 
-/* 購入履歴の一覧レイアウト */
-.purchase-history-section {
-    max-width: 1200px;
-    margin: 40px auto 0;
+.purchase-history :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.purchase-history [hidden] { display: none; }
+:where(.purchase-history) button:where(:not(.site-button)) {
     padding: 0;
-}
-
-.purchase-history-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-    margin-bottom: 28px;
-    flex-wrap: wrap;
-}
-
-.purchase-history-title {
-    margin: 0;
-    font-size: 25px;
-    line-height: 1.2;
-    color: #8f8a7f;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-
-.purchase-history-count {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.2;
-    color: #8f8a7f;
-    font-weight: 700;
-}
-
-.purchase-history-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 56px 64px;
-}
-
-/* 購入履歴カードはbutton要素なので、見た目をカードリンク風にリセットする */
-.purchase-card {
-    appearance: none;
-    -webkit-appearance: none;
-    text-decoration: none;
-    display: block;
-    transition: transform 0.2s ease, opacity 0.2s ease;
-    border: none;
-    box-shadow: none;
-    background: transparent;
-    padding: 0;
-    width: 100%;
-    min-width: 0;
-    text-align: left;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
 }
 
-.purchase-card:hover {
-    transform: translateY(-3px);
-    opacity: 0.95;
+.purchase-history svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-/* ページ切り替えで隠したカードを、上のdisplay指定で再表示しない。 */
-.purchase-card[hidden] {
-    display: none;
+.purchase-history h1 { font-size: 28px; line-height: 1.4; letter-spacing: .025em; }
+.purchase-history .history-error { margin-top: 16px; color: var(--site-color-discount); }
+.purchase-history .history-notice {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: var(--site-radius-sm);
+    background: var(--history-tint);
+    color: var(--site-color-brand-dark);
+    font-size: 14px;
 }
+.purchase-history .history-empty { padding: 42px 0; text-align: center; color: var(--history-muted); }
 
-.purchase-card:focus-visible,
-.cancel-modal-close:focus-visible,
-.cancel-submit-button:focus-visible,
-.pager-btn:focus-visible {
-    outline: 3px solid var(--site-color-brand-dark);
-    outline-offset: 3px;
-}
-
-.purchase-card-image-wrap {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: #f4f1ed;
-}
-
-.purchase-card-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.purchase-card-body {
-    /* 英数字が続く店舗名・駅名も、カードの横幅の中で折り返す。 */
-    overflow-wrap: anywhere;
-    text-align: center;
-    padding-top: 18px;
-}
-
-.purchase-card-title {
-    margin: 0 0 8px;
-    color: #c54b33;
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 1.5;
-    letter-spacing: 0.04em;
-}
-
-.purchase-card-access {
-    margin: 0;
-    color: #c54b33;
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1.5;
-    letter-spacing: 0.03em;
-}
-
-/* キャンセルモーダル */
-.cancel-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.35);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(12px, 3vw, 24px);
-    z-index: 9999;
-}
-
-.cancel-modal-overlay.is-open {
+.history-tabs {
     display: flex;
+    gap: 33px;
+    margin: 17px 0 26px;
+    border-bottom: 1px solid #c8bcae;
 }
 
-.cancel-modal {
+.history-tabs button[role="tab"] {
     position: relative;
-    width: 100%;
-    max-width: 980px;
-    /* 小さい画面でも閉じる操作と末尾の入力欄まで到達できるようにする。 */
-    max-height: calc(100vh - 48px);
-    max-height: calc(100dvh - 48px);
-    overflow-y: auto;
-    overflow-wrap: anywhere;
-    background: #f8f8f8;
-    border-radius: 20px;
-    padding: 28px 28px 24px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-}
-
-.cancel-modal-title {
-    padding-right: 32px;
-    margin: 0 0 18px;
-    font-size: 22px;
-    color: #333;
+    display: flex;
+    gap: 10px;
+    min-height: 53px;
+    align-items: center;
+    padding-inline: 6px;
+    color: #736d65;
     font-weight: 700;
 }
 
-.cancel-modal-close {
+.history-tabs button[aria-selected="true"],
+.history-tabs button:hover { color: #513927; }
+
+.history-tabs button[aria-selected="true"]::after {
     position: absolute;
-    top: 12px;
-    right: 18px;
-    border: 0;
-    background: transparent;
-    font-size: 34px;
-    line-height: 1;
-    color: var(--site-color-danger);
-    cursor: pointer;
+    inset: auto 0 -1px;
+    height: 3px;
+    background: var(--site-color-brand);
+    content: "";
 }
 
-.cancel-modal-top {
+.history-tabs span {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    margin-bottom: 18px;
+    min-width: 24px;
+    height: 22px;
+    place-items: center;
+    background: #f1efec;
+    color: var(--history-muted);
+    border-radius: 5px;
+    font: 600 13px Arial, sans-serif;
 }
 
-.cancel-info-box,
-.cancel-item-box {
-    border: 1px solid #8d8d8d;
-    border-radius: 28px;
-    background: #f8f8f8;
+.history-tabs [aria-selected="true"] span { background: #f4e6cd; color: #754f22; }
+
+/* PCでは写真と利用日時の右に来店時の金額を固定する。 */
+.purchase-cards { display: grid; gap: 18px; }
+.purchase-cards button.purchase-card {
+    display: grid;
+    grid-template-columns: clamp(158px, 18vw, 210px) minmax(0, 1fr) clamp(172px, 19vw, 206px);
+    grid-template-areas: "photo when bill" "photo info bill";
+    gap: 12px clamp(17px, 2.3vw, 28px);
+    min-width: 0;
+    padding: 17px;
+    align-items: center;
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--soft-rule);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px #472c0e06;
+    transition: box-shadow .18s, border-color .18s;
 }
 
-.cancel-info-box {
-    padding: 18px 20px;
-    min-height: 136px;
+.purchase-cards .purchase-card:hover {
+    border-color: #c9ad80;
+    box-shadow: 0 5px 15px #6c482012;
 }
 
-.cancel-info-box p {
-    margin: 0 0 6px;
-    color: #333;
+.purchase-photo {
+    display: grid;
+    grid-area: photo;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: var(--coupon-photo-ratio);
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--history-tint);
+    color: var(--history-muted);
+    font-size: 12px;
+}
+
+.purchase-photo img { display: block; width: 100%; height: 100%; object-fit: cover; min-height: 0; min-width: 0; }
+.purchase-time {
+    grid-area: when;
+    display: flex;
+    align-self: end;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.purchase-time strong { font: 600 25px/1.1 'Helvetica Neue', Arial, sans-serif; letter-spacing: .01em; }
+.purchase-time .today,
+.booking-status {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+    background: #f8ebce;
+    color: #77501c;
+    padding: 2px 9px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+.purchase-time .today { margin-right: 10px; }
+.booking-status { margin-left: 13px; }
+.purchase-card[data-cancelled="1"] .purchase-time { color: var(--history-muted); }
+.purchase-card[data-cancelled="1"] .booking-status { color: #574f47; background: #f1efec; }
+.booking-status.is-warning { background: #fff0eb; }
+.refund-status { display: block; color: #795223; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.purchase-card .is-warning { color: var(--site-color-discount); }
+
+/* 写真の横でもスマホの全幅でも、日時と状態が実際に使える幅に合わせる。 */
+.purchase-time:has(.booking-status) { container: booking / inline-size; }
+@container booking (max-width: 344px) {
+    .purchase-time > span:first-child { font-size: clamp(14px, 5.5cqi, 18px); }
+    .purchase-card .purchase-time strong { font-size: clamp(17px, 6.8cqi, 22px); }
+    .booking-status { font-size: 11px; padding-inline: 4px; }
+}
+
+.purchase-info {
+    grid-area: info;
+    display: flex;
+    align-self: start;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 15px;
     line-height: 1.5;
+    color: #56473e;
 }
 
-.cancel-info-total {
-    font-size: 22px !important;
-    font-weight: 700;
-}
+.purchase-info strong { margin-bottom: 6px; color: #382c25; font-size: 17px; text-wrap: balance; word-break: auto-phrase; }
+.purchase-info small { display: inline-block; margin-left: .55em; font-weight: 500; color: #64584c; white-space: nowrap; }
+.purchase-station { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--history-muted); font-size: 13px; }
+.purchase-station svg { color: #99754c; }
 
-.cancel-item-box {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: 32px;
-    padding: 22px;
-    margin-bottom: 18px;
-    align-items: center;
-}
-
-.cancel-item-image-wrap {
-    width: 220px;
-    height: 160px;
-    flex-shrink: 0;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #eee;
+.purchase-bill {
+    grid-area: bill;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-}
-
-.cancel-item-image {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: contain;
-}
-
-.cancel-item-content {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-}
-
-.cancel-item-meta {
-    display: flex;
-    justify-content: flex-start;
-    margin-bottom: 0;
-}
-
-.cancel-item-right p {
-    margin: 0 0 4px;
-    font-size: 18px;
-    color: #444;
-}
-
-.cancel-item-price {
-    margin: 0 0 8px;
-    font-size: 26px;
-    font-weight: 700;
-    color: #222;
-}
-
-.cancel-item-name,
-.cancel-item-tel,
-.cancel-item-address {
-    margin: 0 0 6px;
-    font-size: 18px;
-    color: #333;
-    font-weight: 600;
-}
-
-.cancel-modal-bottom {
-    display: flex;
-    gap: 24px;
-    align-items: center;
-}
-
-.cancel-modal-bottom form {
-    display: flex;
-    gap: 24px;
-    align-items: center;
-    width: 100%;
-}
-
-.cancel-modal-bottom form.is-hidden {
-    display: none;
-}
-
-.purchase-cancel-message {
-    color: #c54b33;
-    font-size: 15px;
-    margin: 0;
-}
-
-.cancel-reason-select {
-    min-width: 0;
-    max-width: 100%;
-    width: 350px;
-    height: 54px;
-    border: 1px solid #8d8d8d;
-    border-radius: 9999px;
-    background: #f8f8f8;
-    padding: 0 22px;
-    font-size: 18px;
-    color: #333;
-}
-
-.cancel-submit-button {
-    flex: 1;
-    height: 54px;
-    border: 0;
-    border-radius: 9999px;
-    background: #f1df93;
-    color: #333;
-    font-size: 18px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.cancel-submit-button:hover {
-    opacity: 0.92;
-}
-
-body.modal-open {
-    overflow: hidden;
-}
-
-/* JavaScriptで生成する購入履歴ページャー */
-.purchase-pager {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    margin: 56px 0 40px;
-}
-
-.pager-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 2px solid #c54b33;
-    background: transparent;
-    color: #c54b33;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.18s, color 0.18s;
-    line-height: 1;
-}
-
-.pager-btn:hover:not(:disabled) {
-    background: #c54b33;
-    color: #fff;
-}
-
-.pager-btn.is-active {
-    background: #c54b33;
-    color: #fff;
-    border-color: #c54b33;
-}
-
-.pager-btn:disabled {
-    border-color: #d9cfc8;
-    color: #d9cfc8;
-    cursor: default;
-}
-
-.pager-arrow {
-    font-size: 18px;
-    font-weight: 400;
-}
-
-/* キャンセル完了ページの中央メッセージ */
-.cancel-complete-message {
+    gap: 13px;
+    border-left: 1px solid var(--soft-rule);
+    padding: 4px 0 4px 16px;
     text-align: center;
-    padding: 40px 0;
-    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #695c50;
 }
 
-@media screen and (max-width: 768px) {
-    .purchase-history-section {
-        padding: 0;
-        margin-top: 28px;
-    }
+.purchase-bill strong { display: block; overflow-wrap: anywhere; color: #563923; font-size: 23px; line-height: 1.36; margin-top: 3px; }
+.purchase-bill small { font-size: .65em; margin-left: 3px; }
+.purchase-bill .site-button { width: 84%; max-width: 156px; min-height: 42px; padding-inline: 12px; gap: 9px; border-width: 1px; }
+.purchase-card:hover .site-button { background: var(--history-tint); color: var(--action-ink); }
 
-    .purchase-history-title {
-        font-size: 20px;
-    }
+.purchase-pager { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 28px; gap: 4px; }
+.purchase-pager > * { display: grid; place-items: center; width: 40px; min-height: 44px; font-size: 15px; border-radius: 4px; color: inherit; text-decoration: none; }
+.purchase-pager [aria-disabled] { opacity: .4; }
+.purchase-pager a:hover { background: var(--history-tint); }
+.purchase-pager [aria-current] { background: var(--site-color-sand); font-weight: 700; }
 
-    .purchase-history-count {
-        font-size: 15px;
-    }
+/* 詳細をスクロールしても、見出しと閉じるボタンを画面内に残す。 */
+html:has(#purchaseDetail[open]) { overflow: hidden; }
+#purchaseDetail {
+    width: min(576px, 100% - 30px);
+    max-width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--site-radius-md);
+    background: #fff;
+    color: inherit;
+    overscroll-behavior: contain;
+    scroll-padding-block: 70px 18px;
+    box-shadow: 0 14px 70px #2b180c20;
+}
 
-    .purchase-history-grid {
-        grid-template-columns: 1fr;
-        gap: 40px;
-    }
+#purchaseDetail::backdrop { background: #241e19a3; }
+.detail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    padding: 9px 18px 9px 28px;
+    background: #fff;
+    border-bottom: 1px solid var(--soft-rule);
+    z-index: 1;
+}
 
-    .cancel-modal {
-        padding: 20px 16px;
-        border-radius: 16px;
-    }
+.detail-heading h2 { font-size: 19px; letter-spacing: .035em; }
+.detail-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.detail-close svg { width: 22px; height: 22px; }
+.detail-heading .detail-close:hover { background: var(--history-tint); }
+.detail-body { padding: 21px 28px 23px; font-size: 14px; overflow-wrap: anywhere; }
+.detail-body h3 { font-size: 16px; margin-bottom: 8px; }
+.detail-date { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.detail-date svg { width: 21px; height: 21px; color: #926629; }
+.detail-date span:first-of-type { font-size: 13px; color: var(--history-muted); }
+.detail-date strong { font-size: 22px; }
+.detail-summary {
+    display: grid;
+    grid-template-areas: "photo info";
+    grid-template-columns: 31% minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding: 15px 0 20px;
+}
 
-    .cancel-modal-top {
-        grid-template-columns: 1fr;
-    }
+.detail-summary .purchase-info { align-self: center; font-size: 14px; }
+.detail-summary strong { font-size: 16px; }
+.detail-body dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.detail-body dl > div + div { margin-top: 6px; }
+.detail-body dt { flex-shrink: 0; }
+.detail-body dd { text-align: right; }
+.detail-payment { background: var(--history-tint); border-radius: var(--site-radius-sm); padding: 16px 19px; }
+.detail-payment small { display: inline-block; color: var(--history-muted); margin-left: 4px; }
+.detail-payment dd { font-size: 17px; font-weight: 700; }
+.detail-payment [data-field="cdate"] { font-size: 14px; font-weight: 500; }
+.detail-payment .detail-due { font-weight: 700; }
+.detail-due dd { font-size: 21px; color: #795225; }
+.detail-payment .detail-total { border-top: 1px solid #dfd5c5; padding-top: 8px; }
+.detail-method, .detail-method dd { font-weight: 400; font-size: 13px; }
+.detail-method span { white-space: nowrap; }
+.detail-store, .detail-receipt { padding-block: 16px; font-size: 13px; }
+.detail-store p + p { margin-top: 4px; }
+.detail-body .detail-order { padding-block: 13px; font-size: 13px; color: #65594f; border-block: 1px solid var(--soft-rule); }
+.detail-receipt { border-bottom: 1px solid var(--soft-rule); }
+.detail-receipt dl > div:last-child { font-weight: 700; }
+.detail-body summary { color: var(--site-color-brand-dark); cursor: pointer; padding-block: 10px; }
+.detail-map summary { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.detail-map iframe { display: block; width: 100%; height: 230px; border: none; }
+.cancel-message:not(:empty) { padding-top: 16px; font-size: 13px; color: var(--history-muted); }
+.purchase-cancel summary { text-align: center; font-size: 13px; margin-top: 8px; }
+.purchase-cancel label, .cancel-confirm strong { font-weight: 700; }
+.purchase-cancel select { width: 100%; margin: 6px 0 12px; padding-inline: 8px; height: 44px; border: 1px solid var(--control-border); border-radius: 4px; background: white; color: inherit; font-size: 16px; }
+.cancel-check { width: 100%; }
+.cancel-confirm { text-align: center; }
+.cancel-confirm p { font-size: 13px; margin-top: 6px; }
+.cancel-confirm .site-button { width: 47%; margin-top: 14px; padding-inline: 5px; }
+.cancel-confirm .site-button:disabled { opacity: .5; cursor: wait; }
 
-    .cancel-item-box {
-        grid-template-columns: 1fr;
-        gap: 16px;
-        padding: 16px;
-    }
+@media (max-width: 930px) {
+    .purchase-history { padding: 34px 22px 58px; }
+}
 
-    .cancel-item-right p {
-        font-size: 15px;
+@media (max-width: 760px) {
+    .purchase-history { max-width: 610px; }
+    .purchase-cards button.purchase-card {
+        grid-template-columns: 30% minmax(0, 1fr);
+        grid-template-areas: "when when" "photo info" "bill bill";
+        gap: 14px 16px;
     }
+    .purchase-card .purchase-photo { aspect-ratio: 1.23; }
+    .booking-status { margin-left: auto; }
+    .purchase-info { align-self: center; }
+    .purchase-bill {
+        flex-direction: row;
+        justify-content: space-between;
+        text-align: left;
+        border-top: 1px solid var(--soft-rule);
+        border-left: 0;
+        padding: 13px 0 0;
+        gap: 8px;
+    }
+    .purchase-bill strong { margin-top: 1px; }
+    .purchase-bill .site-button { width: 128px; }
+}
 
-    .cancel-item-image-wrap {
-        width: 100%;
-    }
+@media (max-width: 640px) {
+    .purchase-history { padding: 26px 18px 45px; }
+    .purchase-history h1 { font-size: 22px; }
+    .history-tabs { margin: 12px 0 20px; gap: 0; }
+    .history-tabs button[role="tab"] { font-size: 14px; gap: 7px; justify-content: center; padding-inline: 0; min-height: 48px; flex: 1; }
+    .history-tabs span { font-size: 12px; min-width: 21px; height: 20px; }
+    .purchase-cards { gap: 16px; }
+    .purchase-cards button.purchase-card { padding: 15px; gap: 13px; }
+    .purchase-time { font-size: 18px; }
+    .purchase-time strong { font-size: 22px; }
+    .purchase-time .today { padding: 2px 8px; margin-right: 7px; }
+    .purchase-info { font-size: 14px; }
+    .purchase-info strong, .detail-summary strong { font-size: 15px; margin-bottom: 5px; }
+    .purchase-card .purchase-photo { aspect-ratio: 1.06; }
+    .purchase-station, .purchase-bill { font-size: 12px; }
+    .purchase-bill { padding-top: 12px; }
+    .purchase-bill strong { font-size: 21px; }
+    .purchase-bill .site-button { min-height: 44px; width: 122px; padding-inline: 6px; gap: 5px; }
 
-    .cancel-item-meta {
-        justify-content: flex-start;
-    }
+    #purchaseDetail { width: 100%; margin: auto 0 0; border-radius: 15px 15px 0 0; max-height: 94dvh; }
+    .detail-heading { padding: 6px 9px 6px 19px; }
+    .detail-heading h2 { font-size: 17px; }
+    .detail-body { padding: 16px 19px 22px; }
+    .detail-body h3 { font-size: 15px; }
+    .detail-date { font-size: 16px; gap: 6px; }
+    .detail-date strong { font-size: 19px; }
+    .detail-summary { grid-template-columns: 29% minmax(0, 1fr); gap: 12px; padding: 13px 0 18px; }
+    .detail-summary .purchase-photo { aspect-ratio: 1.07; }
+    .detail-payment { padding: 14px 15px; }
+    .detail-due dd { font-size: 19px; }
+    .detail-payment dt { flex-shrink: 1; }
+    .detail-payment dd { font-size: 16px; }
+    .detail-payment div:not(.detail-method) dd { white-space: nowrap; }
+    .detail-method dt { flex-shrink: 0; }
+}
 
-    .cancel-modal-bottom,
-    .cancel-modal-bottom form {
-        flex-direction: column;
-    }
-
-    .cancel-reason-select,
-    .cancel-submit-button {
-        width: 100%;
-        height: 54px;
-    }
-
-    .cancel-submit-button {
-        flex: none;
-        min-height: 54px;
-        line-height: 54px;
-        padding: 0;
-    }
-
-    .purchase-pager {
-        gap: 6px;
-        margin: 40px 0 28px;
-    }
-
-    .pager-btn {
-        width: 38px;
-        height: 38px;
-        font-size: 14px;
-    }
+@media (max-width: 374px) {
+    .purchase-history { padding-inline: 12px; }
+    .history-tabs button[role="tab"] { font-size: 13px; gap: 5px; }
+    .purchase-time { font-size: 16px; }
+    .purchase-time strong { font-size: 20px; }
+    .purchase-cards button.purchase-card { padding: 12px; gap: 12px 10px; }
+    .purchase-bill .site-button { width: 108px; font-size: 13px; }
+    .purchase-pager { gap: 1px; }
+    .purchase-pager > * { width: 36px; }
+    .detail-body { padding-inline: 14px; font-size: 13px; }
+    .detail-date { font-size: 14px; gap: 4px; }
+    .detail-date svg { display: none; }
+    .detail-date strong { font-size: 16px; }
+    .detail-payment { padding-inline: 12px; }
+    .detail-payment small { font-size: 11px; }
 }

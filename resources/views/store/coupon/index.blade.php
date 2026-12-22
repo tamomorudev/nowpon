@@ -125,9 +125,9 @@
                                 <td>{{$coupon->coupon_name}}</td>
                                 <td>{{$coupon->coupon_code}}</td>
                                 <td>{{$coupon->price}}円</td>
-                                <td class="highlight-payment">{{ round($coupon->store_pay_price) }}円</td>
-                                <td class="highlight-payment">{{$coupon->service_price}}円</td>
-                                <td>{{ round($coupon->store_pay_price) + $coupon->service_price}}円</td>
+                                <td class="highlight-payment">{{ $coupon->on_site_price }}円</td>
+                                <td class="highlight-payment">{{ $coupon->reservation_fee }}円</td>
+                                <td>{{ $coupon->customer_total }}円</td>
                                 <td>{{$coupon->cource_time}}分</td>
                                 <td>{{$coupon->cource_start}}</td>
                                 <td>{{$coupon->expire_start_date}}</td>

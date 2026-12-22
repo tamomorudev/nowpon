@@ -1,44 +1,56 @@
 @extends('layouts.store.app', ['authgroup'=>'store_user'])
 
 @section('title')
-クーポン作成
+{{ $editing ? 'クーポン編集' : 'クーポン作成' }}
 @endsection
 
 @section('content')
 
-    <!-- Begin Page Content -->
+    @php
+        $minimum = \App\Models\Coupons::minimumStorePrice();
+        $rate = \App\Models\Coupons::RESERVATION_PERCENT;
+        // datetime-local は分単位で送信する。保存済みの終了秒（:59）は表示に持ち込まない。
+        $dateValue = static function ($value) {
+            return $value ? \Carbon\Carbon::parse($value)->format('Y-m-d\TH:i') : '';
+        };
+    @endphp
     <div class="container-fluid">
 
-        <!-- Page Heading -->
         <div class="d-sm-flex align-items-center justify-content-between mb-4">
-            <h1 class="h3 mb-0 text-gray-800">クーポン登録</h1>
+            <h1 class="h3 mb-0 text-gray-800">{{ $editing ? 'クーポン編集' : 'クーポン登録' }}</h1>
         </div>
 
         @if (isset($stores) && count($stores) > 0)
 
             @if($errors->any())
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <strong>入力値に誤りがあります。</strong>
+                    <strong>クーポンを保存できませんでした。</strong>
                     <ul class="mb-0">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-                    <button type="button" class="close" data-dismiss="alert" aria-label="">
+                    <button type="button" class="close" data-dismiss="alert" aria-label="閉じる">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
             @endif
 
-            <form class="user" method="POST" action="{{ route('store.coupon.create') }}" enctype="multipart/form-data">
+            <form class="user" method="POST" action="{{ route($editing ? 'store.coupon.edit' : 'store.coupon.create') }}" enctype="multipart/form-data">
                 @csrf
+                @if ($editing)
+                    <input type="hidden" name="p_type" value="edit">
+                    <input type="hidden" name="ci" value="{{ $coupon->id }}">
+                @elseif ($coupon->id)
+                    <input type="hidden" name="image_re" value="{{ $coupon->id }}">
+                @endif
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">店舗<span class="text-danger">*</span></label>
+                    <label for="store_name" class="col-md-4 col-form-label text-md-end">店舗<span class="text-danger">*</span></label>
                     <div class="col-sm-6 mb-3 mb-sm-0">
-                        <select name="store_name" id="name" class="form-control">
+                        <select name="store_name" id="store_name" class="form-control">
                             @foreach($stores as $store)
                                 <option value="{{ $store->id }}"
-                                    {{ old('store_id', $re_coupon->store_id ?? '') == $store->id ? 'selected' : '' }}>
+                                    {{ old('store_name', $coupon->store_id ?? '') == $store->id ? 'selected' : '' }}>
                                     {{ $store->store_name }}
                                 </option>
                             @endforeach
@@ -46,10 +58,10 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">クーポン名<span class="text-danger">*</span></label>
+                    <label for="coupon_name" class="col-md-4 col-form-label text-md-end">クーポン名<span class="text-danger">*</span></label>
                     <div class="col-sm-10 mb-3 mb-sm-0">
-                        <input type="text" class="form-control @error('coupon_name') is-invalid @enderror" name="coupon_name"
-                               value="{{ old('coupon_name', $re_coupon->coupon_name ?? '') }}" placeholder="">
+                        <input type="text" class="form-control @error('coupon_name') is-invalid @enderror" name="coupon_name" id="coupon_name"
+                               value="{{ old('coupon_name', $coupon->coupon_name ?? '') }}">
                         @error('coupon_name')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -58,10 +70,10 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">定価<span class="text-danger">*</span></label>
+                    <label for="price" class="col-md-4 col-form-label text-md-end">定価<span class="text-danger">*</span></label>
                     <div class="col-sm-3 mb-3 mb-sm-0">
                         <input type="number" class="form-control @error('price') is-invalid @enderror" name="price" id="price"
-                               value="{{ old('price', (int)$re_coupon->price ?? 0) }}" min="0" step="1" placeholder="価格を入力してください">
+                               value="{{ old('price', $coupon->price) }}" required min="{{ $minimum }}" max="2147483647" step="1" placeholder="価格を入力してください">
                         @error('price')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -70,11 +82,11 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">店舗支払金額<span class="text-danger">*</span></label>
+                    <label for="store_pay_price" class="col-md-4 col-form-label text-md-end">店舗支払金額<span class="text-danger">*</span></label>
                     <div class="col-sm-3 mb-3 mb-sm-0">
                         <input type="number" class="form-control @error('store_pay_price') is-invalid @enderror" name="store_pay_price" id="store_pay_price"
-                               value="{{ old('store_pay_price', (int)$re_coupon->store_pay_price, 0) }}" min="50" step="1" placeholder="店舗支払金額を入力してください">
-                        <small class="form-text text-muted">店舗支払金額は50円以上で入力してください。</small>
+                               value="{{ old('store_pay_price', $coupon->store_pay_price) }}" required min="{{ $minimum }}" max="2147483647" step="1" placeholder="店舗支払金額を入力してください">
+                        <small class="form-text text-muted">店舗支払金額は{{ $minimum }}円以上、定価以下で入力してください。</small>
                         @error('store_pay_price')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -82,18 +94,15 @@
                         @enderror
                     </div>
                 </div>
-                <div class="form-group">
-                    <?php /*
-                    <label for="name" class="col-form-label text-md-end" style="padding-left: .75rem;">店舗支払金額：<span style="color:red"><span id='coupon_store'></span>円</span></label><br>
-                    */ ?>
-                    <label for="name" class="col-form-label text-md-end" style="padding-left: .75rem;">クーポン掲載額：<span style="color:red"><span id='coupon_commit'></span>円</span></label><br>
-                    <label for="name" class="col-form-label text-md-end" style="padding-left: .75rem;"><span id='coupon_breakdown'></span></label>
+                <div class="form-group pl-2" aria-live="polite">
+                    <div class="col-form-label">クーポン掲載額：<span class="text-danger" id="coupon_commit">—</span></div>
+                    <div id="coupon_breakdown"></div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">コース時間(分)<span class="text-danger">*</span></label>
+                    <label for="cource_time" class="col-md-4 col-form-label text-md-end">コース時間(分)<span class="text-danger">*</span></label>
                     <div class="col-sm-3 mb-3 mb-sm-0">
                         <input type="number" class="form-control @error('cource_time') is-invalid @enderror" name="cource_time" id="cource_time"
-                            min="30" value="{{ old('cource_time', $re_coupon->cource_time) }}" placeholder="">
+                            required min="{{ $minMinutes }}" value="{{ old('cource_time', $coupon->cource_time) }}">
                         @error('cource_time')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -102,9 +111,9 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">コース開始時間<span class="text-danger">*</span></label>
+                    <label for="cource_start" class="col-md-4 col-form-label text-md-end">コース開始時間<span class="text-danger">*</span></label>
                     <div class="col-sm-3 mb-3 mb-sm-0">
-                        <input type="datetime-local" class="form-control @error('cource_start') is-invalid @enderror" id="cource_start" name="cource_start" value="{{ old('cource_start', $re_coupon->cource_start) }}">
+                        <input type="datetime-local" class="form-control @error('cource_start') is-invalid @enderror" id="cource_start" name="cource_start" value="{{ old('cource_start', $dateValue($coupon->cource_start)) }}">
                         @error('cource_start')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -113,9 +122,9 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">説明<span class="text-danger">*</span></label>
+                    <label for="detail" class="col-md-4 col-form-label text-md-end">説明<span class="text-danger">*</span></label>
                     <div class="col-sm-10 mb-3 mb-sm-0">
-                        <textarea class="form-control @error('detail') is-invalid @enderror" rows="10" cols="60" name="detail">{{ old('detail', $re_coupon->detail) }}</textarea>
+                        <textarea class="form-control @error('detail') is-invalid @enderror" rows="10" cols="60" name="detail" id="detail">{{ old('detail', $coupon->detail) }}</textarea>
                         @error('detail')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
@@ -124,10 +133,10 @@
                     </div>
                 </div>
                 <div class="form-group">
-                <label for="name" class="col-md-4 col-form-label text-md-end">掲載期間<span class="text-danger">*</span></label>
-                    <div class="row"style="margin-left:0px">
+                    <label for="start_date" class="col-md-4 col-form-label text-md-end">掲載期間<span class="text-danger">*</span></label>
+                    <div class="row" style="margin-left:0px">
                         <div class="col-sm-3 mb-3 mb-sm-0">
-                            <input type="datetime-local" class="form-control @error('start_date') is-invalid @enderror" id="start_date" name="start_date" value="{{ old('start_date', $re_coupon->expire_start_date) }}">
+                            <input type="datetime-local" class="form-control @error('start_date') is-invalid @enderror" id="start_date" name="start_date" value="{{ old('start_date', $dateValue($coupon->expire_start_date)) }}">
                             @error('start_date')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -136,7 +145,7 @@
                         </div>
                         ～
                         <div class="col-sm-3">
-                            <input type="datetime-local" class="form-control @error('end_date') is-invalid @enderror" id="end_date" name="end_date" value="{{ old('end_date', $re_coupon->expire_end_date) }}">
+                            <input type="datetime-local" class="form-control @error('end_date') is-invalid @enderror" id="end_date" aria-label="掲載終了日時" name="end_date" value="{{ old('end_date', $dateValue($coupon->expire_end_date)) }}">
                             @error('end_date')
                                 <span class="invalid-feedback" role="alert">
                                     <strong>{{ $message }}</strong>
@@ -146,15 +155,15 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="name" class="col-md-4 col-form-label text-md-end">クーポン分類</label>
+                    <label for="category" class="col-md-4 col-form-label text-md-end">クーポン分類</label>
                     <div class="col-sm-6 mb-3 mb-sm-0">
-                        <select name="category" id="name" class="form-control">
+                        <select name="category" id="category" class="form-control">
                             <option value="0"
-                                {{ old('category', $re_coupon->category_id ?? '') == 0 ? 'selected' : '' }}>
+                                {{ old('category', $coupon->category_id ?? '') == 0 ? 'selected' : '' }}>
                             </option>
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}"
-                                    {{ old('category', $re_coupon->category_id ?? '') == $category->id ? 'selected' : '' }}>
+                                    {{ old('category', $coupon->category_id ?? '') == $category->id ? 'selected' : '' }}>
                                     {{ $category->category_name }}
                                 </option>
                             @endforeach
@@ -163,44 +172,32 @@
                 </div>
                 <div class="form-group">
                     <label for="images" class="col-md-4 col-form-label text-md-end">クーポン画像</label>
-                    @if (isset($re_coupon) && $re_coupon && $re_coupon->id)
-                        <input type="hidden" name="image_re" value="{{ $re_coupon->id }}">
-                    @endif
                     <div class="col-sm-10 mb-3 mb-sm-3">
-                        @php
-                            $couponImageSlots = [
-                                ['label' => '画像1', 'input' => 'images', 'field' => 'img_url'],
-                                ['label' => '画像2', 'input' => 'images_2', 'field' => 'img_url_2'],
-                                ['label' => '画像3', 'input' => 'images_3', 'field' => 'img_url_3'],
-                                ['label' => '画像4', 'input' => 'images_4', 'field' => 'img_url_4'],
-                                ['label' => '画像5', 'input' => 'images_5', 'field' => 'img_url_5'],
-                            ];
-                        @endphp
-                        @foreach($couponImageSlots as $slot)
-                            @php $currentImage = $re_coupon->{$slot['field']} ?? null; @endphp
+                        @foreach (\App\Models\Coupons::imageInputs() as $input => $field)
+                            @php $currentImage = $coupon->{$field}; @endphp
                             <div class="coupon-image-slot" style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
-                                <div style="width:56px;font-weight:bold;">{{ $slot['label'] }}</div>
+                                <label for="{{ $input }}" style="width:56px;font-weight:bold;">画像{{ $loop->iteration }}</label>
                                 @if($currentImage)
                                     <div class="coupon-image-preview-wrap" style="position:relative;width:96px;height:96px;">
                                         <img width="96" height="96" src="{{ asset('/assets/images/'. $currentImage) }}" style="object-fit:cover;border-radius:4px;border:1px solid #ddd;">
                                         <button type="button" class="coupon-image-remove" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;border:1px solid #dc3545;background:#fff;color:#dc3545;font-weight:bold;line-height:18px;padding:0;">&times;</button>
                                     </div>
                                     <label style="display:none;">
-                                        <input type="checkbox" class="coupon-image-delete" name="delete_images[]" value="{{ $slot['field'] }}">
+                                        <input type="checkbox" class="coupon-image-delete" name="delete_images[]" value="{{ $field }}">
                                         この画像を使わない
                                     </label>
                                 @else
                                     <div style="width:96px;height:96px;border:1px dashed #ccc;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777;">未登録</div>
                                 @endif
-                                <input type="file" class="form-control coupon-image-input" name="{{ $slot['input'] }}" accept="image/*" style="max-width:360px;">
+                                <input type="file" class="form-control coupon-image-input" id="{{ $input }}" name="{{ $input }}" accept="image/*" style="max-width:360px;">
                             </div>
                         @endforeach
                     </div>
                 </div>
-                
+
                 <div class="form-group row" style="margin-left:10px">
                     <div class="col-sm-3 mb-3 mb-sm-0">
-                        <input type="submit" class="form-control btn btn-success btn-block" id="">
+                        <input type="submit" class="form-control btn btn-success btn-block" value="{{ $editing ? '更新する' : '登録する' }}">
                     </div>
                 </div>
             </form>
@@ -211,15 +208,25 @@
 
     <script>
         $(function() {
-            // old() の値を保持し、存在しない場合のみ初期化
-            let priceInitial = "{{ old('price', (int)$re_coupon->price ?? 0) }}";
-            let StorePayPriceInitial = "{{ old('store_pay_price', (int)$re_coupon->store_pay_price, 0) }}";
+            // 金額の初期値と入力エラー時の値はフォームから直接読み取る。
+            const price = document.getElementById('price');
+            const storePrice = document.getElementById('store_pay_price');
+            if (!price || !storePrice) return;
 
-            $("#price").val(priceInitial);
-            $("#store_pay_price").val(StorePayPriceInitial);
-            $("#coupon_commit").text('0');  // クーポン掲載額は計算結果で初期化
+            function updateCouponCommit() {
+                const amount = storePrice.valueAsNumber;
+                const abovePrice = amount > price.valueAsNumber;
+                storePrice.setCustomValidity(abovePrice ? '店舗支払金額は定価以下にしてください。' : '');
+                const valid = price.validity.valid && storePrice.validity.valid;
+                const rate = {{ $rate }};
+                const fee = Math.round(amount * rate / 100);
+                $('#coupon_commit').text(valid ? (amount + fee) + '円' : '—');
+                $('#coupon_breakdown').text(valid ? '（店舗支払金額 ' + amount + '円 ＋ 予約料' + rate + '% ' + fee + '円）' : '');
+            }
+            $(price).add(storePrice).on('input change', updateCouponCommit);
+            updateCouponCommit();
 
-            // 価格、割引額、割引タイプの変更時に同じ処理を適用
+            // 画像の差し替え・削除は登録と編集の両方で同じ操作にする。
             $('.coupon-image-input').on('change', function() {
                 const file = this.files && this.files[0];
                 if (!file || !file.type.startsWith('image/')) {
@@ -296,45 +303,6 @@
 
                 slot.children().eq(1).replaceWith(emptyPreview);
             });
-
-            $('#price, #discount_price, #discount_type, #store_pay_price').on('change keyup', updateCouponCommit);
-
-            // クーポン金額と割引額の入力制限（リアルタイムで制限）
-            $("#price, #discount_price").on('input', function() {
-                let value = this.value;
-                // 先頭の0を削除（ただし単体の0は許可）
-                if (value.length > 1 && value.startsWith('0')) {
-                    this.value = value.replace(/^0+/, '');
-                }
-                // 0未満の入力を制限
-                if (parseFloat(this.value) < 0 || isNaN(this.value)) {
-                    this.value = 0;
-                }
-            });
-
-            // クーポン掲載額の計算関数を定義
-            function updateCouponCommit() {
-                let current_price = parseFloat($("#price").val()) || 0;
-                let current_store_pay_price = $("#store_pay_price").val();
-                let commit = current_price; // 初期値
-                let commit_store_pay_price = current_store_pay_price; // 初期値(店舗支払)
-                let breakdown = '';
-
-                services = Math.round(commit_store_pay_price * 0.15);
-                breakdown = '(店舗支払金額:'+commit_store_pay_price+'円 + 予約料(15%):'+services+')円';
-                commit = parseInt(commit_store_pay_price) + parseInt(services);
-
-                if (current_price <= 0 || commit_store_pay_price <= 0 || commit <= 0) {
-                    breakdown = '';
-                }
-
-                // 値のリセットと表示
-                $("#coupon_commit").text(commit > 0 ? commit : '0');
-                $("#coupon_breakdown").text(breakdown);
-            }
-
-            // ページ読み込み時の初期計算
-            updateCouponCommit();
         });
     </script>
 @endsection

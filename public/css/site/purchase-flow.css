@@ -11,10 +11,6 @@
     font-family: 'Nunito', sans-serif;
 }
 
-.cart-section--center {
-    text-align: center;
-}
-
 .cart-header {
     font-weight: bold;
     margin-bottom: 20px;
@@ -129,87 +125,184 @@
     transform: scale(1.2);
 }
 
-/* 購入内容と二つの支払いを先に示し、その下でカード情報を入力する。 */
-.checkout-page { max-width: 740px; padding-bottom: clamp(42px, 6vw, 76px); overflow-wrap: anywhere; }
-.checkout-back { display: inline-flex; align-items: center; min-height: 44px; margin: 6px 0; color: var(--site-color-brand-dark); font-size: 14px; text-underline-offset: 4px; }
-.checkout-page h1 { margin: 6px 0 18px; border-left: 4px solid var(--site-color-brand); padding-left: 12px; color: var(--site-color-brand-dark); font-size: 20px; }
-.checkout-order { padding-block: 16px; border-top: 1px solid var(--site-color-brand-dark); }
-.checkout-order h2 { margin: 0 0 10px; padding-bottom: 9px; border-bottom: 1px solid #e7dfd0; font-size: 20px; }
-.checkout-order h2 small { font-size: .7em; white-space: nowrap; }
-.checkout-order p { margin: 0; color: var(--site-color-muted); font-size: 14px; }
-.checkout-order time { display: inline-block; }
-.checkout-amounts { margin: 18px 0 0; }
-.checkout-amounts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 1px solid #e7dfd0; padding: 9px 0; }
-.checkout-amounts > div:first-child dd { color: var(--site-color-brand-dark); font-size: 24px; }
-.checkout-amounts small { display: block; color: var(--site-color-muted); }
-.checkout-amounts dd { margin: 0; font-weight: 700; white-space: nowrap; }
-.checkout-card-box { margin: 12px auto; }
-.checkout-card-label { margin: 0 0 8px; font-weight: 700; }
-#card-element { padding: 12px; border: 1px solid var(--control-border); border-radius: 4px; background: #fff; }
-#card-errors, .checkout-error-message { color: var(--site-color-discount); font-size: 14px; }
-.checkout-note { margin: 12px 0; color: var(--site-color-muted); font-size: 13px; line-height: 1.7; }
-.checkout-action { margin-bottom: 30px; text-align: center; }
-.checkout-payment .checkout-action { margin: 20px 0 10px; }
-.checkout-pay-button { display: block; width: 100%; padding: 12px 20px; border: 0; border-radius: 4px; background: var(--site-color-brand); color: var(--action-ink); font: inherit; font-weight: 700; cursor: pointer; }
-.checkout-pay-button:hover { background: var(--action-hover); }
-.checkout-pay-button:disabled { opacity: .6; cursor: wait; }
-.checkout-loading { text-align: center; color: var(--site-color-muted); font-size: 14px; }
-
-/* 購入完了ページ */
-.checkout-history-link {
-    display: inline-block;
-    background-color: #f9e98f;
-    color: #000;
-    font-weight: bold;
-    font-size: 16px;
-    border: none;
-    border-radius: 20px;
-    padding: 12px 40px;
-    cursor: pointer;
-    text-decoration: none;
-    max-width: 100%;
-    white-space: nowrap;
+/* 購入前の確認と完了明細は、購入履歴と同じ余白・見出し・共通ボタンを使う。 */
+.checkout-page,
+.order-receipt {
+    max-width: 1016px;
+    padding: 42px 32px 68px;
+    color: #462f22;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
 }
 
-.checkout-divider {
-    border: none;
-    border-top: 3px solid var(--site-color-brand);
-    width: 100%;
-    max-width: 400px;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 10px;
+:is(.checkout-page, .order-receipt) :is(h1, h2, p, dl, dd) { margin: 0; }
+:is(.checkout-page, .order-receipt) h1 { font-size: 28px; line-height: 1.4; letter-spacing: .025em; }
+:is(.checkout-page, .order-receipt) a:not(.site-button) {
+    color: var(--site-color-brand-dark);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+:is(.checkout-page, .order-receipt) a:not(.site-button):hover { color: var(--action-ink); }
+
+.checkout-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 28px;
+}
+
+.checkout-heading a { font-size: 13px; }
+.checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 66px);
+    align-items: start;
+}
+
+.checkout-photo {
     display: block;
+    width: 100%;
+    aspect-ratio: var(--coupon-photo-ratio);
+    object-fit: cover;
+    margin-bottom: 20px;
+    border-radius: var(--site-radius-md);
 }
 
-.checkout-complete-title {
-    font-size: 25px;
-    line-height: 1.6;
-    margin-bottom: 15px;
-}
+.checkout-course h2 { font-size: 21px; line-height: 1.45; text-wrap: balance; word-break: auto-phrase; }
+.checkout-course small { font-size: .75em; white-space: nowrap; }
+.checkout-course p { margin-top: 5px; font-size: 15px; color: var(--site-color-brand-dark); }
 
-.checkout-complete-note {
+/* 日付と金額の内訳。長い項目は折り返しても金額はまとめて表示する。 */
+.order-lines > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--soft-rule);
+    font-size: 14px;
+}
+.order-lines dd { margin-left: auto; text-align: right; font-size: 16px; font-weight: 700; }
+.order-lines time { display: inline-block; font-size: 15px; }
+.order-lines time strong { display: inline-block; font-size: 20px; margin-left: 4px; }
+.order-lines small { display: block; font-size: 12px; color: var(--site-color-brand-dark); font-weight: 400; }
+.order-lines .order-highlight { font-weight: 700; font-size: 16px; }
+.order-highlight dd { font-size: 28px; line-height: 1.35; color: var(--site-color-brand-dark); }
+.checkout-order .checkout-dates { margin-top: 18px; border-top: 1px solid var(--soft-rule); }
+.checkout-dates > div + div, .checkout-dates > div + div dd { font-size: 13px; font-weight: 400; }
+.checkout-amounts {
+    padding: 4px 24px;
+    background: #faf6ef;
+    border-radius: var(--site-radius-md);
+}
+.checkout-amounts > div:last-child { border: 0; }
+.checkout-amounts > div:first-child dd { font-size: 18px; }
+
+.checkout-payment .checkout-card-label {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin: 26px 0 12px;
+    font-size: 17px;
+}
+.checkout-card-label svg { color: var(--site-color-brand-dark); }
+#card-element, .checkout-unavailable {
+    padding: 15px 13px;
+    min-height: 52px;
+    border: 1px solid var(--control-border);
+    border-radius: var(--site-radius-sm);
+}
+.checkout-payment .checkout-unavailable {
+    background: var(--site-color-surface);
+    color: var(--site-color-brand-dark);
     font-size: 14px;
     line-height: 1.6;
-    margin-bottom: 30px;
 }
-
-.checkout-complete-shop {
+#card-element.StripeElement--focus { outline: 2px solid var(--site-color-brand); }
+#card-element.StripeElement--invalid { border-color: var(--site-color-discount); }
+#card-errors:not(:empty), .checkout-payment #pay-loading {
+    margin-top: 12px;
+    color: var(--site-color-discount);
+    font-size: 14px;
+}
+.checkout-payment #pay-loading { color: var(--site-color-brand-dark); text-align: center; }
+.checkout-payment .checkout-note { margin-top: 14px; font-size: 13px; line-height: 1.8; color: #686058; }
+.checkout-note a { white-space: nowrap; }
+.checkout-note summary { cursor: pointer; color: var(--site-color-brand-dark); }
+.checkout-note p { margin-top: 8px; }
+:is(.checkout-page, .order-receipt) .order-action {
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 14px;
+    margin-top: 24px;
+    font-family: inherit;
     font-size: 16px;
-    line-height: 1.6;
-    margin-bottom: 15px;
+    white-space: normal;
+}
+.order-action:disabled { pointer-events: none; opacity: .6; }
+
+/* 購入とキャンセルの完了画面。支払いの内訳と返金額は同じ位置で切り替える。 */
+.order-receipt { max-width: 692px; text-align: center; }
+.receipt-heading svg { display: block; color: var(--site-color-brand); margin: 0 auto 16px; }
+.receipt-heading p { margin-top: 8px; font-size: 14px; color: #686058; }
+.receipt-body {
+    margin-top: 26px;
+    padding: 24px 30px;
+    border: 1px solid var(--soft-rule);
+    border-radius: var(--site-radius-md);
+    text-align: left;
+}
+.receipt-body .checkout-course { padding-bottom: 17px; border-bottom: 1px solid var(--soft-rule); }
+.receipt-body .order-highlight { padding-bottom: 0; border: 0; }
+.receipt-shop { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--soft-rule); font-size: 14px; line-height: 1.9; }
+.receipt-shop h2 { font-size: 16px; margin-bottom: 5px; }
+.receipt-shop summary { padding-top: 8px; color: var(--site-color-brand-dark); cursor: pointer; }
+.receipt-shop .location-map {
+    display: block;
+    width: 100%;
+    height: clamp(210px, 40vw, 260px);
+    margin-top: 8px;
+    border: 0;
+    border-radius: var(--site-radius-md);
+}
+.order-receipt .receipt-note { margin-top: 16px; font-size: 14px; color: #686058; }
+.order-receipt .order-action { max-width: 320px; }
+
+@media (max-width: 800px) {
+    .checkout-page { max-width: 580px; }
+    .checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .checkout-page, .order-receipt { padding: 28px 20px 48px; }
+    :is(.checkout-page, .order-receipt) h1 { font-size: 23px; }
+    .checkout-heading { margin-bottom: 20px; }
+    .checkout-order {
+        display: grid;
+        grid-template-columns: clamp(90px, 28vw, 150px) minmax(0, 1fr);
+        align-items: center;
+        column-gap: 14px;
+    }
+    .checkout-photo { margin: 0; border-radius: var(--site-radius-sm); }
+    .checkout-course h2 { font-size: 18px; }
+    .checkout-course p { font-size: 14px; }
+    .checkout-order .checkout-course:first-child, .checkout-dates { grid-column: 1 / -1; }
+    .receipt-body { padding: 20px; }
 }
 
-.checkout-complete-shop-link {
-    font-weight: bold;
-    color: #6fa8dc;
-    text-decoration: none;
-}
-
-.checkout-complete-reservation {
-    font-size: 20px;
-    line-height: 1.6;
-    margin-bottom: 15px;
+@media (max-width: 480px) {
+    .checkout-page, .order-receipt { padding-inline: 16px; }
+    .checkout-heading { flex-wrap: wrap; }
+    .checkout-heading a { font-size: 12px; }
+    .checkout-course h2, .checkout-payment .checkout-card-label { font-size: 16px; }
+    .checkout-amounts { padding-inline: 16px; }
+    .order-lines > div { padding-block: 12px; font-size: 13px; column-gap: 8px; }
+    .order-lines time { font-size: 13px; }
+    .order-lines time strong { font-size: 17px; }
+    .order-lines .order-highlight { font-size: 15px; }
+    .order-highlight dd { font-size: 24px; }
+    .order-receipt h1 { font-size: clamp(18px, 5vw, 23px); letter-spacing: 0; }
+    .order-receipt .receipt-note { text-align: left; }
+    .receipt-body { padding: 18px 14px; }
 }
 
 @media (max-width: 768px) {

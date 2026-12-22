@@ -8,10 +8,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const loading = document.getElementById("pay-loading");
     const errors = document.getElementById("card-errors");
     const cardElementContainer = document.getElementById("card-element");
-    const cardLabel = root ? root.querySelector(".checkout-card-label") : null;
 
     if (!root || !payButton || !loading || !errors || !cardElementContainer) return;
 
+    const paymentUnknown = "決済結果を確認できません。再操作せず運営にお問い合わせください。";
     let cardLoadFailed = false;
     let cardReady = false;
     let cardReadyTimer = null;
@@ -22,9 +22,6 @@ document.addEventListener("DOMContentLoaded", function () {
         cardLoadFailed = true;
         if (cardReadyTimer) {
             window.clearTimeout(cardReadyTimer);
-        }
-        if (cardLabel) {
-            cardLabel.hidden = true;
         }
         cardElementContainer.replaceChildren();
         cardElementContainer.hidden = true;
@@ -74,67 +71,85 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    const setLoading = function (isLoading) {
-        payButton.disabled = isLoading;
-        loading.hidden = !isLoading;
-    };
-
-    const showError = function (message) {
-        errors.textContent = message || "";
+    const showError = function (message, retryable = true) {
+        errors.textContent = message;
+        payButton.disabled = !retryable;
+        loading.hidden = true;
     };
 
     payButton.addEventListener("click", async function () {
-        setLoading(true);
-        showError("");
+        if (!cardReady || payButton.disabled) return;
+        payButton.disabled = true;
+        loading.hidden = false;
+        errors.textContent = "";
 
-        const { paymentMethod, error } = await stripe.createPaymentMethod({
-            type: "card",
-            card: cardElement
-        });
-
-        if (error) {
-            showError(error.message);
-            setLoading(false);
-            return;
-        }
-
-        // サーバ側で決済を実行し、必要なら3Dセキュア認証に進む。
+        let requested = false;
         try {
+            const { paymentMethod, error } = await stripe.createPaymentMethod({ type: "card", card: cardElement });
+            if (error) {
+                showError(error.message);
+                return;
+            }
+
+            requested = true;
             const response = await fetch(root.dataset.chargeUrl, {
                 method: "POST",
                 headers: {
+                    "Accept": "application/json",
                     "Content-Type": "application/json",
                     "X-CSRF-TOKEN": root.dataset.csrfToken
                 },
                 body: JSON.stringify({
                     payment_method_id: paymentMethod.id,
-                    cid: root.dataset.couponCode
+                    cid: root.dataset.couponCode,
+                    slot: root.dataset.slot,
+                    fee: root.dataset.fee,
+                    total: root.dataset.total
                 })
             });
 
-            const result = await response.json();
-
-            if (result.success) {
-                window.location.href = result.redirect;
+            if (response.status === 401 || response.status === 419) {
+                showError("セッションが切れました。ページを更新して再度ログインしてください。", false);
                 return;
             }
-
+            const result = await response.json();
+            // 販売状況が変わった場合は再送しない。カード拒否など入力を直せる場合だけ再試行を許可する。
+            if (response.status === 409 || response.status === 422) {
+                showError(result.message || "決済を完了できませんでした。", response.status === 422);
+                return;
+            }
+            // 入力中に決済が停止された場合は、入力済みのカード情報も画面に残さない。
+            if (response.status === 503 && result.code === "payment_unavailable") {
+                cardReady = false;
+                cardElement.destroy();
+                cardElementContainer.hidden = true;
+                showError(result.message, false);
+                return;
+            }
+            // 決済結果が不明なときは再送しない。
+            if (!response.ok || (!result.success && !result.requires_action) || !result.redirect) {
+                showError(paymentUnknown, false);
+                return;
+            }
+            // 画面内で認証が完了した場合も、サーバーで同じ決済を確定する。
             if (result.requires_action) {
                 const { error: confirmError } = await stripe.handleCardAction(result.client_secret);
-
                 if (confirmError) {
-                    showError("認証に失敗しました。もう一度お試しください。");
-                    setLoading(false);
+                    // 失敗時もサーバーで決済状況を確認し、取消確定前の再決済を防ぐ。
+                    const callback = new URL(result.redirect, window.location.href);
+                    callback.searchParams.set("aborted", "1");
+                    window.location.assign(callback.href);
+                    return;
                 }
-
-                return;
             }
-
-            showError(result.message || "決済に失敗しました。もう一度お試しください。");
-            setLoading(false);
+            window.location.assign(result.redirect);
         } catch (error) {
-            showError("通信エラーが発生しました。もう一度お試しください。");
-            setLoading(false);
+            // 決済依頼後に通信が切れた場合は、結果が分からないまま再決済させない。
+            if (requested) {
+                showError(paymentUnknown, false);
+            } else {
+                showError("カード情報を確認できませんでした。もう一度お試しください。");
+            }
         }
     });
 });

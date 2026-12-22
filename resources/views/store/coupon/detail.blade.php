@@ -27,6 +27,10 @@
             <h1 class="h3 mb-0 text-gray-800">クーポン詳細</h1>
         </div>
 
+        @if (session('coupon_error'))
+            <div class="alert alert-danger" role="alert">{{ session('coupon_error') }}</div>
+        @endif
+
         <div class="card shadow mb-4">
             <div class="card-header py-3">
                 <h6 class="m-0 font-weight-bold">{{$coupon_data->coupon_name}}</h6>
@@ -51,15 +55,15 @@
                                 </tr>
                                 <tr>
                                     <th>店舗支払金額</th>
-                                    <td>{{ round($coupon_data->store_pay_price) }}円</td>
+                                    <td>{{ $coupon_data->on_site_price }}円</td>
                                 </tr>
                                 <tr>
                                     <th>予約料</th>
-                                    <td>{{$coupon_data->service_price}}円</td>
+                                    <td>{{ $coupon_data->reservation_fee }}円</td>
                                 </tr>
                                 <tr>
                                     <th>掲載金額</th>
-                                    <td>{{ round($coupon_data->store_pay_price) + $coupon_data->service_price}}円</td>
+                                    <td>{{ $coupon_data->customer_total }}円</td>
                                 </tr>
                                 <tr>
                                     <th>コース時間(分)</th>
@@ -114,12 +118,13 @@
 
                 @if(isset($purchase_coupon_data) && count($purchase_coupon_data) > 0)
                     <div class="row mb-4">
-                        <div class="col-md-8">
+                        <div class="col-12 table-responsive">
                             <h5 class="font-weight-bold mb-3">購入者情報</h5>
 
-                            <table class="table table-bordered">
+                            <table class="table table-bordered text-nowrap">
                                 <thead>
                                     <tr>
+                                        <th>予約状況</th>
                                         <th>ユーザー名</th>
                                         <th>メールアドレス</th>
                                         <th>電話番号</th>
@@ -130,11 +135,18 @@
                                 <tbody>
                                     @foreach($purchase_coupon_data as $purchase)
                                         <tr>
-                                            <td>{{ $purchase->name }}</td>
-                                            <td>{{ $purchase->email }}</td>
-                                            <td>{{ $purchase->phone_number }}</td>
+                                            <td>
+                                                @if ($purchase->cancel_flg)
+                                                    <span class="badge badge-secondary">キャンセル済み</span>
+                                                @else
+                                                    <span class="badge badge-success">購入済み</span>
+                                                @endif
+                                            </td>
+                                            <td>{{ $purchase->name ?? '—' }}</td>
+                                            <td>{{ $purchase->email ?? '—' }}</td>
+                                            <td>{{ $purchase->phone_number ?? '—' }}</td>
                                             <td>{{ $purchase->purchase_date }}</td>
-                                            <td>{{ $purchase->cancelled_date ?? '—' }}</td>
+                                            <td>{{ $purchase->cancel_date ?? '—' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -143,9 +155,9 @@
                     </div>
                 @endif
 
-                <div class="text-left d-flex">
+                <div class="text-left d-flex flex-wrap">
 
-                        @if ($coupon_data->expire_start_date > date('Y-m-d H:i:s'))
+                        @if ($canChange && $coupon_data->expire_start_date > date('Y-m-d H:i:s'))
                             <a href="/store/coupon/edit?ci={{ $coupon_data->id }}" class="btn btn-success btn-space">
                                 編集
                             </a>
@@ -158,14 +170,14 @@
                             </button>
                         </form>
 
-                        @if ($coupon_data->status != 1)
-                            <form action="{{ route('store.coupon.delete') }}" method="POST" class="btn-space">
+                        @if ($canChange || $canRecheck)
+                            <form action="{{ route('store.coupon.delete') }}" method="POST" class="btn-space"
+                                  onsubmit="return confirm('{{ $canRecheck ? '決済状況を確認し、購入が成立していない場合のみ削除します。よろしいですか？' : '本当に削除しますか？' }}');">
                                 @csrf
                                 <div>
-                                    <input type="hidden" id="p_type" name="p_type" value="edit">
                                     <input type="hidden" id="ci" name="ci" value="{{$coupon_data->id}}">
                                     <button type="submit" class="btn btn-danger">
-                                        削除
+                                        {{ $canRecheck ? '決済状況を確認して削除' : '削除' }}
                                     </button>
                                 </div>
                             </form>
