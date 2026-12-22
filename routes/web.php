@@ -28,8 +28,6 @@ Route::get('/', function () {
 });
 */
 Route::get('/', [App\Http\Controllers\TopController::class, 'index'])->name('top');
-Route::get('site/list', [App\Http\Controllers\SiteController::class, 'list'])->name('site_list');
-Route::get('site/cart', [App\Http\Controllers\SiteController::class, 'cart'])->name('cart');
 Route::match(['GET','POST'], 'site/couponlist', [App\Http\Controllers\SiteController::class, 'couponlist'])->name('couponlist');
 Route::get('site/coupondetail', [App\Http\Controllers\SiteController::class, 'coupondetail'])->name('coupondetail');
 

@@ -24,6 +24,8 @@
             <button type="button" class="password-toggle" aria-controls="{{ $id }}" id="show-{{ $id }}"
                     aria-labelledby="{{ $id }}-label show-{{ $id }}" hidden>表示</button>
         </div>
+    @elseif ($type === 'textarea')
+        <textarea {{ $control }}>{{ old($name, $value) }}</textarea>
     @elseif ($options !== null)
         @php($selected = (string) old($name, $value))
         <select {{ $control }}>

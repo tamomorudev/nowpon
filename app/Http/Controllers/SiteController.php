@@ -22,16 +22,6 @@ class SiteController extends Controller
 {
     private const PAYMENT_UNKNOWN = '決済結果を確認できません。再操作せず運営にお問い合わせください。';
 
-    public function list()
-    {
-        return view('site.list');
-    }
-
-    public function cart()
-    {
-        return view('site.cart');
-    }
-
     /** 確認画面・カード決済・本人認証の復帰時に同じ販売条件と料金を参照する。 */
     private function checkoutCoupon(string $code)
     {

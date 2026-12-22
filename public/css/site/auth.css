@@ -82,7 +82,7 @@
     accent-color: var(--site-color-brand-dark);
 }
 
-/* 会員登録・マイページ・パスワード再設定の見出し */
+/* 会員フォームとお問い合わせの見出し */
 .auth-heading,
 .password-reset h1 {
     padding-bottom: 21px;
@@ -96,7 +96,7 @@
     gap: 8px;
     flex-wrap: wrap;
 }
-.register h1, .account h1,
+.auth-heading h1,
 .password-reset h1 {
     margin: 0;
     color: #503727;
@@ -107,10 +107,19 @@
 .auth-heading small, .account-heading small { font-size: 12px; color: #6c625d; }
 
 .register section .form-label::after,
-.account section .form-label::after {
+.account section .form-label::after,
+.contact .form-label:has(+ :required)::after {
     content: " *";
     color: var(--site-color-discount);
 }
+
+/* お問い合わせ。会員フォームと同じ入力欄で本文だけ縦に伸ばせるようにする。 */
+.contact .auth-heading { margin-bottom: 22px; }
+.contact-intro { margin: 0 0 26px; font-size: 14px; line-height: 1.85; }
+.contact textarea { height: auto; min-height: 144px; padding-block: 10px; resize: vertical; }
+.contact button:disabled { cursor: wait; opacity: .7; }
+.contact-back { margin: 22px 0 0; font-size: 14px; text-align: center; }
+.contact-back a { display: inline-block; padding: 10px 0; }
 
 /* 新規会員登録 */
 .register section + section {
@@ -184,7 +193,7 @@
 .reset-note p { margin: 0; }
 .reset-note p + p { margin-top: 4px; }
 .reset-note strong { color: #63452e; overflow-wrap: anywhere; }
-.reset-intro span, .reset-note span { display: inline-block; max-width: 100%; }
+.reset-intro span, .reset-note span, .contact-intro span { display: inline-block; max-width: 100%; }
 .password-reset .auth-alert { line-height: 1.85; }
 .password-reset .site-button { white-space: normal; padding-block: 9px; }
 
@@ -298,7 +307,7 @@
     .customer-header--compact .customer-header__brand img { width: 128px; }
     .auth { padding: 25px 20px 40px; }
     .auth-heading, .password-reset h1 { padding-bottom: 17px; }
-    .register h1, .account h1, .password-reset h1 { font-size: 22px; }
+    .auth-heading h1, .password-reset h1 { font-size: 22px; }
     .account .auth-heading { padding-bottom: 15px; }
     .account section { row-gap: 17px; padding: 22px 0 24px; }
     .account-fields { column-gap: 12px; }
