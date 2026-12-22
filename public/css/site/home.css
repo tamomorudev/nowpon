@@ -21,10 +21,6 @@
     display: none !important;
 }
 
-.home-page .duration {
-    white-space: nowrap;
-}
-
 .more-link:hover {
     text-decoration: underline;
     text-underline-offset: .22em;
@@ -444,127 +440,6 @@
     scroll-margin-block-start: 16px;
 }
 
-.upcoming-row {
-    display: grid;
-    grid-template-columns: clamp(84px, 12%, 128px) var(--coupon-list-photo-width) minmax(0, 1.25fr) minmax(0, 1fr) minmax(115px, .74fr) 24px;
-    align-items: center;
-    min-height: 82px;
-    border-bottom: 1px solid var(--soft-rule);
-    background: white;
-}
-
-.upcoming-row:hover {
-    background: var(--site-color-surface);
-}
-
-.upcoming-row:focus-visible {
-    outline-offset: -3px;
-    position: relative;
-    z-index: 1;
-}
-
-.upcoming-row:hover .upcoming-shop strong {
-    text-decoration: underline;
-    text-underline-offset: .15em;
-}
-
-.upcoming-when, .upcoming-photo {
-    display: grid;
-    place-items: center;
-}
-
-.upcoming-when {
-    align-self: stretch;
-    color: var(--site-color-brand-dark);
-    background: var(--coupon-time-bg);
-}
-
-.upcoming-when time {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    font-variant-numeric: tabular-nums;
-}
-
-.upcoming-when small {
-    font-size: 12px;
-}
-
-.upcoming-when strong {
-    font-size: clamp(22px, 2.25vw, 29px);
-    font-weight: 700;
-    line-height: 1.15;
-}
-
-.upcoming-photo {
-    position: relative;
-    justify-self: stretch;
-    aspect-ratio: var(--coupon-photo-ratio);
-    margin: 1px 0 1px 2px;
-    overflow: hidden;
-    background: #f3efe8;
-}
-
-.upcoming-photo img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.upcoming-placeholder {
-    padding: 3px;
-    color: var(--site-color-muted);
-    font-size: 11px;
-    text-align: center;
-}
-
-.upcoming-shop, .upcoming-service, .upcoming-deadline {
-    display: grid;
-    gap: 3px;
-    align-content: center;
-    padding: 8px clamp(9px, 1.5vw, 20px);
-    overflow-wrap: anywhere;
-}
-
-.upcoming-shop small, .upcoming-deadline small {
-    color: var(--site-color-muted);
-    font-size: 12px;
-}
-
-.upcoming-shop strong {
-    font-size: clamp(16px, 1.5vw, 19px);
-    line-height: 1.4;
-}
-
-.upcoming-service, .upcoming-deadline {
-    border-inline-start: 1px solid var(--soft-rule);
-}
-
-.upcoming-service {
-    font-size: clamp(12px, 1.15vw, 15px);
-}
-
-.upcoming-service strong {
-    color: var(--site-color-brand-dark);
-    font-size: clamp(18px, 1.7vw, 22px);
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-}
-
-.upcoming-deadline time {
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-}
-
-.upcoming-arrow {
-    justify-self: center;
-    color: var(--site-color-brand-dark);
-    font-size: 20px;
-    line-height: 1;
-}
-
 .home-empty {
     margin: 0;
     padding-block: 14px;
@@ -798,59 +673,6 @@
     .member-actions {
         gap: 8px;
         margin-top: 4px;
-    }
-    .upcoming-row {
-        grid-template-columns: clamp(47px, 12vw, 64px) var(--coupon-list-photo-width) minmax(0, 1fr) 12px;
-        grid-template-areas: "when photo shop arrow" "when photo service arrow" "when photo deadline arrow";
-        min-height: 95px;
-    }
-    .upcoming-when {
-        grid-area: when;
-    }
-    .upcoming-when strong {
-        font-size: clamp(17px, 4vw, 24px);
-    }
-    .upcoming-photo {
-        grid-area: photo;
-    }
-    .upcoming-shop, .upcoming-service, .upcoming-deadline {
-        padding: 0 3px 0 8px;
-        border: 0;
-    }
-    .upcoming-shop {
-        grid-area: shop;
-        align-self: end;
-        gap: 1px;
-        padding-top: 6px;
-    }
-    .upcoming-shop small, .upcoming-deadline small {
-        font-size: 11px;
-    }
-    .upcoming-shop strong {
-        font-size: 14px;
-    }
-    .upcoming-service, .upcoming-deadline {
-        display: flex;
-        align-items: baseline;
-        flex-wrap: wrap;
-        gap: 1px 6px;
-    }
-    .upcoming-service {
-        grid-area: service;
-    }
-    .upcoming-service strong {
-        font-size: 16px;
-    }
-    .upcoming-deadline {
-        grid-area: deadline;
-        align-self: start;
-        padding-bottom: 6px;
-    }
-    .upcoming-deadline time {
-        font-size: 12px;
-    }
-    .upcoming-arrow {
-        grid-area: arrow;
     }
     .notices li {
         gap: 8px;

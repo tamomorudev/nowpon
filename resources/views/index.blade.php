@@ -116,26 +116,9 @@
             </div>
             {{-- 一覧と同じ来店日時順で表示し、詳細から戻ったときにもこの並びを保つ。 --}}
             @forelse ($upcoming_coupons as $coupon)
-                @php($start = $coupon->use_at)
-                @php($end = $coupon->sales_end)
-                @php($photo = $coupon->photo)
-                <a class="upcoming-row" href="{{ route('coupondetail', ['cid' => $coupon->coupon_code, 'sort' => 'soon']) }}">
-                    <span class="upcoming-when"><time datetime="{{ $start->toIso8601String() }}"><small>{{ $start->format('n/j') }}</small><strong>{{ $start->format('H:i') }}</strong></time></span>
-                    <span class="upcoming-photo">
-                        @if ($photo)
-                            <img src="{{ $photo }}" alt="" loading="lazy">
-                        @else
-                            <span class="upcoming-placeholder">画像準備中</span>
-                        @endif
-                    </span>
-                    <span class="upcoming-shop"><small>{{ $coupon->station_access }}</small><strong>{{ $coupon->store_name }}</strong></span>
-                    <span class="upcoming-service">
-                        <span>{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</span>
-                        <strong aria-label="利用総額 {{ number_format($coupon->customer_total) }}円">¥{{ number_format($coupon->customer_total) }}</strong>
-                    </span>
-                    <span class="upcoming-deadline"><small>購入期限</small><time datetime="{{ $end->toIso8601String() }}">{{ $end->format('n/j H:i') }}</time></span>
-                    <span class="upcoming-arrow" aria-hidden="true">›</span>
-                </a>
+                @include('site.partials.coupon-row', [
+                    'detailParams' => ['cid' => $coupon->coupon_code, 'sort' => 'soon'],
+                ])
             @empty
                 <p class="home-empty">現在、販売中の空き枠はありません。</p>
             @endforelse

@@ -2,12 +2,18 @@
 .coupon-board {
     --rule: var(--soft-rule);
     padding-bottom: clamp(36px, 6vw, 76px);
-    color: var(--site-color-text);
+    color: #192c3d;
 }
 .coupon-board :is(h1, h2, p) { margin: 0; }
-.coupon-board a { color: inherit; text-decoration: none; }
-.row-picture { display: grid; place-items: center; background: var(--site-color-surface); color: var(--site-color-muted); font-size: 12px; }
-.row-shop, .service-name { overflow-wrap: anywhere; }
+:where(.coupon-board) a { color: inherit; text-decoration: none; }
+.coupon-board :is(.coupon-search, .board-conditions) svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .feature-intro { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding-block: clamp(18px, 4vw, 40px); border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .feature-intro > div { min-width: 0; }
 .feature-intro a { color: var(--site-color-brand-dark); text-decoration: underline; }
@@ -19,74 +25,98 @@
     .feature-intro { display: grid; grid-template-columns: minmax(0, 1fr); }
     .feature-intro > img { width: 100%; max-height: 190px; }
 }
-.comparison, .time-left { display: block; font-size: 12px; line-height: 1.45; }
-.comparison { color: var(--site-color-muted); }
-.comparison b { color: var(--site-color-discount); }
-.time-left { margin-top: 2px; color: var(--site-color-brand-dark); }
-.categories { border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 12px; min-height: 49px; }
-.categories strong { flex: none; color: var(--site-color-brand-dark); font-size: 14px; white-space: nowrap; }
-#coupon-result-categories { flex: 1; min-width: 0; display: flex; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--control-border) transparent; }
-.cat { display: inline-flex; flex: 1 0 auto; gap: 7px; align-items: center; justify-content: center; min-height: 38px; padding: 0 clamp(9px, 1.2vw, 18px); border: 0; background: linear-gradient(var(--rule), var(--rule)) left center / 1px 13px no-repeat; font-weight: 600; font-size: 13px; white-space: nowrap; }
-.cat svg,.service-name svg { width: 19px; height: 19px; flex: none; }
-.cat:hover, .order-links a:not([aria-current="page"]):hover { color: var(--site-color-brand-dark); background-color: var(--site-color-surface); }
-.cat[aria-current="true"], .order-links [aria-current="page"] { color: var(--action-ink); background-color: var(--site-color-brand); font-weight: 700; }
-.category-controls { flex: none; gap: 4px; }
-.category-controls button { width: 30px; height: 30px; }
+
+/* すべてのカテゴリへ戻るリンクを横スクロールの外に固定する。 */
+.categories {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.categories strong { padding-right: 8px; color: var(--site-color-brand-dark); }
+#coupon-result-categories {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+#coupon-result-categories::-webkit-scrollbar { display: none; }
+.cat, .category-all { display: inline-flex; flex: none; gap: 6px; align-items: center; min-height: 36px; padding-inline: 12px; border-radius: 6px; }
+.cat svg { width: 18px; height: 18px; }
+.categories a:hover, .category-controls button:not([aria-disabled="true"]):hover { background: var(--site-color-surface); }
+.categories [aria-current="true"] {
+  color: var(--site-color-brand-dark);
+  background: var(--site-color-sand);
+  box-shadow: inset 0 0 0 1px #dbbf96;
+}
+.category-controls { flex: none; gap: 5px; }
+.category-controls button { width: 31px; height: 31px; }
 .category-controls button[aria-disabled="true"] { opacity: .4; cursor: default; }
 .cat:focus-visible { outline-offset: -3px; }
-.section-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: clamp(21px, 3vw, 38px) 0 clamp(18px, 2.6vw, 32px); }
-.section-top :is(h1, h2) { min-width: 0; color: var(--site-color-brand-dark); font-size: 20px; font-weight: 700; line-height: 1.4; }
-.order-links { display: flex; align-items: center; white-space: nowrap; font-size: 13px; gap: 2px; padding: 2px; border: 1px solid var(--control-border); border-radius: 6px; }
-.order-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding-inline: 12px; border-radius: 4px; }
-/* 地域・駅を指定するフォームは本文にまとめ、スマホでは検索結果を優先する。 */
-.coupon-search { margin-bottom: 16px; border: 1px solid var(--rule); border-radius: var(--site-radius-sm); background: #fbf8f3; }
-.coupon-search form { padding: 12px clamp(12px, 2vw, 24px) 16px; scroll-margin-top: 13px; }
-.coupon-search summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; color: var(--site-color-brand-dark); font-weight: 700; cursor: pointer; list-style: none; }
+
+/* 駅の取得や開閉には既存の検索フォームを使う。 */
+.coupon-search { position: relative; margin-top: 20px; border: 1px solid var(--rule); border-radius: var(--site-radius-sm); background: #faf8f5; }
+.coupon-search form { padding: 0 20px 16px; scroll-margin-top: 57px; }
+.coupon-search summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 20px;
+  color: var(--site-color-brand-dark);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
 .coupon-search summary::-webkit-details-marker { display: none; }
-.coupon-search summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.coupon-search[open] summary::after { transform: rotate(225deg); }
-.coupon-search-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; color: var(--site-color-brand-dark); }
-.coupon-search-heading strong { font-size: 15px; }
-.coupon-search-heading a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.coupon-search summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.coupon-search[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.coupon-search .my-area {
+  display: inline-flex;
+  align-items: center;
+  position: absolute;
+  top: 5px;
+  right: 20px;
+  gap: 4px;
+  min-height: 34px;
+  font-size: 12px;
+  color: var(--site-color-brand-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .coupon-search-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr) auto; align-items: end; gap: 10px; }
-.coupon-search-fields label { display: grid; min-width: 0; gap: 4px; font-size: 13px; font-weight: 600; }
-.coupon-search-fields :is(input, select) { width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--control-border); border-radius: 4px; background: white; color: var(--site-color-text); font: inherit; font-weight: 400; }
+@media (min-width: 681px) {
+  [data-area-prefecture] .coupon-search-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr) auto; }
+}
+.coupon-search-fields label { display: grid; min-width: 0; gap: 4px; font-size: 12px; font-weight: 700; }
+.coupon-search-fields :is(input, select) { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--control-border); border-radius: 4px; background: white; color: var(--site-color-text); font: 14px var(--site-font); }
 .coupon-search-fields select:disabled { background: #f4f2ee; color: var(--site-color-muted); }
 .coupon-search-status:not(:empty) { margin-top: 8px; font-size: 13px; }
 .coupon-search-retry { min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--site-color-brand-dark); text-decoration: underline; cursor: pointer; }
-@media (min-width: 681px) {
-  .coupon-search[open] summary { display: none; }
-  /* スクリプトの読み込み中もPCでは検索欄の高さを保つ。 */
-  @supports selector(::details-content) {
-    .coupon-search summary { display: none; }
-    .coupon-search::details-content { content-visibility: visible; }
-  }
-}
-.board-rows { border-top: 1px solid var(--rule); }
-.board-conditions { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; color: var(--site-color-muted); font-size: 13px; }
+.board-conditions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--site-color-brand-dark); font-size: 13px; }
+.board-conditions a { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 34px; padding: 4px 13px; background: var(--site-color-sand); border-radius: 20px; font-weight: 700; }
+.board-conditions a:hover { background: #eee1cf; }
 .board-conditions span { overflow-wrap: anywhere; }
-.board-conditions a { flex: none; border: 0; padding: 4px 0; background: none; color: var(--site-color-brand-dark); text-decoration: underline; text-underline-offset: 3px; }
-.coupon-result { display: grid; grid-template-columns: 13% var(--coupon-list-photo-width) minmax(0, 1.47fr) minmax(0, 1fr) minmax(0,.9fr) 18px; align-items: stretch; min-height: clamp(65px, 6.7vw, 83px); border-bottom: 1px solid var(--rule); background: #fff; }
-.coupon-result:hover { background-color: var(--site-color-surface); }
-.slot-time { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--site-color-brand-dark); background: var(--coupon-time-bg); border-right: 2px solid white; line-height: 1; font-variant-numeric: tabular-nums; }
-.slot-time small { font-size: 12px; line-height: 1.4; }
-.row-time { font-size: clamp(24px, 2.65vw, 34px); line-height: 1.2; font-weight: 700; white-space: nowrap; }
-.row-picture { position: relative; align-self: center; width: 100%; aspect-ratio: var(--coupon-photo-ratio); margin-block: 1px; }
-.row-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.row-shop,.row-service,.limit { align-self: center; min-width: 0; padding: 1px clamp(8px, 1.6vw, 24px); }
-.row-shop span { display: block; color: var(--site-color-muted); font-size: 12px; line-height: 1.5; }
-.row-shop strong { display: block; font-size: clamp(16px, 1.5vw, 20px); line-height: 1.4; }
-.row-service,.limit { border-left: 1px solid var(--rule); }
-.service-name { display: flex; align-items: center; gap: 4px; line-height: 1.4; font-size: 14px; font-weight: 700; }
-.service-name svg { width: 15px; height: 15px; }
-.service-name small { white-space: nowrap; }
-.row-price { display: block; margin-top: 2px; color: var(--site-color-brand-dark); font-size: 20px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.limit small { display: inline-block; padding: 1px 6px; color: #fff; background: var(--coupon-deadline-bg); font-size: 12px; font-weight: 700; line-height: 1.4; }
-.limit time { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.limit time span { font-size: .78em; }
-.row-arrow { align-self: center; justify-self: start; width: 8px; height: 8px; border: solid var(--site-color-brand-dark); border-width: 1px 1px 0 0; transform: rotate(45deg); }
-.empty { padding: 25px 10px; border-bottom: 1px solid var(--rule); }
-.section-top a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.board-conditions .clear { padding-inline: 5px; background: none; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+
+/* 並び順の下線を検索結果の上端に揃える。 */
+.section-top, .order-links { display: flex; align-items: center; }
+.section-top { flex-wrap: wrap; gap: 8px; margin-top: 16px; border-bottom: 1px solid var(--rule); }
+.result-count { color: var(--site-color-brand-dark); font-size: 16px; font-weight: 700; }
+.order-links { gap: 10px; margin-left: auto; color: var(--site-color-muted); white-space: nowrap; }
+.order-links a { padding: 8px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; }
+.order-links a:is(:hover, [aria-current="page"]) { color: var(--site-color-brand-dark); border-color: var(--site-color-brand); font-weight: 700; }
+.empty { padding: 40px 5px; color: var(--site-color-muted); text-align: center; }
+
 /* 件数とページ切り替えを中央にまとめ、番号の位置をページ移動後も揃える。 */
 .coupon-pages { display: grid; justify-items: center; gap: 8px; margin-top: 24px; font-variant-numeric: tabular-nums; }
 .coupon-pages p { color: var(--site-color-muted); font-size: 13px; }
@@ -95,45 +125,28 @@
 .coupon-pages a:hover { background: var(--site-color-surface); text-decoration: underline; text-underline-offset: 3px; }
 .coupon-pages [aria-current="page"] { color: var(--action-ink); background: var(--site-color-brand); font-weight: 700; }
 .coupon-pages [aria-disabled="true"] { color: var(--site-color-muted); }
-@media (max-width: 850px) {
-  .row-shop,.row-service,.limit { padding-inline: 9px; }
-  .coupon-result { grid-template-columns: 13% var(--coupon-list-photo-width) minmax(0,1.4fr) minmax(0,1fr) minmax(0,.96fr) 14px; }
+
+@media (max-width: 920px) {
+  .categories strong { display: none; }
+  .coupon-search-fields button { width: auto; padding-inline: 12px; }
 }
 @media (max-width: 680px) {
-  .coupon-search { margin-bottom: 12px; }
-  .coupon-search form { border-top: 1px solid var(--rule); padding-top: 4px; scroll-margin-top: 57px; }
-  .coupon-search-heading { justify-content: flex-end; }
-  .coupon-search-heading strong { display: none; }
+  .categories { gap: 7px; min-height: 54px; font-size: 12px; }
+  .cat, .category-all { padding-inline: 9px; gap: 4px; }
+  .category-controls { gap: 4px; }
+  .category-controls button { width: 29px; height: 29px; }
+  .coupon-search { margin-top: 14px; }
+  .coupon-search summary { width: 100%; padding-inline: 13px; font-size: 13px; }
+  .coupon-search summary::after { margin-left: auto; }
+  .coupon-search form { padding: 0 12px 6px; }
+  .coupon-search .my-area { position: static; margin-top: 6px; }
   .coupon-search-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .coupon-search-fields :is(input, select) { font-size: 16px; }
-  .coupon-search-fields button { grid-column: 1 / -1; }
-  .categories { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: minmax(30px, auto) auto; gap: 2px 6px; padding-block: 6px; }
-  .categories strong { font-size: 12px; }
-  .categories .category-controls { grid-area: 1 / 2; }
-  #coupon-result-categories { grid-column: 1 / -1; }
-  .cat { font-size: 12px; padding-inline: 9px; gap: 4px; }
-  .cat svg { width: 15px; }
-  .section-top { padding: 18px 0 12px; gap: 8px; }
-  .order-links { font-size: 12px; }
-  .order-links a { padding-inline: 10px; }
-  .coupon-result { grid-template-columns: clamp(47px, 12vw, 64px) var(--coupon-list-photo-width) minmax(0,1fr) 8px; grid-template-areas: "time photo shop arrow" "time photo service arrow" "time photo limit arrow"; row-gap: 2px; min-height: 93px; }
-  .slot-time { grid-area: time; }
-  .row-time { font-size: clamp(15px, 4vw, 21px); }
-  .row-picture { grid-area: photo; }
-  .row-shop,.row-service,.limit { padding-inline: 8px 2px; }
-  .row-shop { grid-area: shop; padding-top: 6px; align-self: end; }
-  .row-shop strong { font-size: 16px; }
-  .row-service { grid-area: service; border: 0; display: flex; align-items: center; gap: 3px 7px; flex-wrap: wrap; }
-  .service-name { font-size: 12px; }
-  .service-name svg { display: none; }
-  .row-price { font-size: 17px; margin: 0; }
-  .comparison { flex-basis: 100%; }
-  .limit { grid-area: limit; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; border: 0; padding-bottom: 6px; align-self: start; }
-  .limit small { padding: 1px 4px; }
-  .limit time { margin: 0; font-size: 12px; font-weight: 600; }
-  .row-arrow { grid-area: arrow; width: 5px; height: 5px; }
-}
-@media (max-width: 385px) {
-  .row-shop strong { font-size: 14px; }
-  .row-shop,.row-service,.limit { padding-left: 5px; }
+  .coupon-search-fields :is(label:nth-of-type(n+3), button) { grid-column: 1 / -1; }
+  .board-conditions { gap: 5px; font-size: 12px; }
+  .board-conditions a { padding-inline: 10px; gap: 5px; }
+  .section-top { margin-top: 10px; }
+  .result-count { font-size: 14px; }
+  .order-links { gap: 4px; }
+  .order-links a { padding: 7px 5px; font-size: 12px; }
 }

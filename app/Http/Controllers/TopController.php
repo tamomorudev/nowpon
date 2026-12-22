@@ -14,10 +14,12 @@ class TopController extends Controller
 
         // 購入受付中のクーポンから、新着と来店日時の近い枠をそれぞれ選ぶ。
         $available = Coupons::forListing($date);
-        $new_coupons = (clone $available)->inDisplayOrder($date)
+        $new_coupons = (clone $available)->inDisplayOrder()
             ->limit(6)
             ->get();
-        $upcoming_coupons = $available->inDisplayOrder($date, true)
+        // 日時が決まった枠だけを対象にし、同じ利用日時の順序は一覧と揃える。
+        $upcoming_coupons = $available->whereNotNull('coupons.cource_start')
+            ->orderBy('coupons.cource_start')->inDisplayOrder()
             ->limit(4)
             ->get();
 

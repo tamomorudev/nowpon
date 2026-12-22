@@ -28,10 +28,10 @@
         <strong class="service">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</strong>
         <span class="shop">
             @if ($genreLabel ?? null){{ $genreLabel }} / @endif{{ $coupon->store_name }}
-            @if ($coupon->station_access)
+            @if ($access = $coupon->station_access)
                 <span class="place">
                     <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 22C10 19.5 4 13.5 4 9a8 8 0 1 1 16 0c0 4.5-6 10.5-8 13Zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>
-                    {{ $coupon->station_access }}
+                    {{ $access }}
                 </span>
             @endif
         </span>

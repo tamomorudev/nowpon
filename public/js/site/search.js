@@ -71,15 +71,16 @@
 
     function loadChoices() {
         const params = new URLSearchParams({ type: '3' });
-        if (prefecture.value !== '') {
+        const selectedPrefecture = prefecture?.value ?? form.dataset.areaPrefecture;
+        if (selectedPrefecture) {
             params.set('type', '1');
-            params.set('prefecture', prefecture.value);
+            params.set('prefecture', selectedPrefecture);
         }
         loadOptions(line, params, 'lines', 'line');
         loadStations();
     }
 
-    prefecture.addEventListener('change', () => {
+    prefecture?.addEventListener('change', () => {
         resetSelect(line);
         resetSelect(station);
         loadChoices();

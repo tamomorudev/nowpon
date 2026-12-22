@@ -374,6 +374,10 @@ class Coupons extends Authenticatable
         return $query->select(self::SUMMARY_COLUMNS)
             ->addSelect('coupons.img_url', 'coupons.expire_end_date', 'stores.station', 'stores.transportation', 'stores.time')
             ->join('stores', 'coupons.store_id', '=', 'stores.id')
+            // 並び順にかかわらず開始済みの枠を除き、日時未指定のクーポンは残す。
+            ->where(function ($slots) use ($now) {
+                $slots->whereNull('coupons.cource_start')->orWhere('coupons.cource_start', '>=', $now);
+            })
             ->purchasableAt($now);
     }
 
@@ -389,10 +393,11 @@ class Coupons extends Authenticatable
     }
 
     /** 同じ掲載日時のクーポンも、トップと一覧で同じ順番に表示する。 */
-    public function scopeInDisplayOrder($query, $now, $soon = false)
+    public function scopeInDisplayOrder($query, bool $soon = false)
     {
         if ($soon) {
-            $query->where('coupons.cource_start', '>=', $now)->orderBy('coupons.cource_start');
+            // 日時未指定は利用日時の決まっている枠の後にまとめる。
+            $query->orderByRaw('coupons.cource_start IS NULL')->orderBy('coupons.cource_start');
         }
         return $query->orderByDesc('coupons.created_at')->orderBy('coupons.coupon_code');
     }

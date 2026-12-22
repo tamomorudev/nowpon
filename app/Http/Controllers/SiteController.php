@@ -182,18 +182,41 @@ class SiteController extends Controller
     public function couponlist(Request $request)
     {
         $filters = $this->couponFilters($request);
-        if (($filters['search'] ?? '') === 'area' && !Auth::guard('web')->check()) {
+        $area = ($filters['search'] ?? '') === 'area';
+        if ($area && !Auth::guard('web')->check()) {
             return redirect()->guest(route('login'));
         }
 
         $special_futures = $this->selectedFeature($filters);
-        $list_coupons = $this->availableCouponList($filters, $special_futures)->paginate(10)->appends($filters);
+        $categories = config('commons.genre');
+        $areaPrefecture = null;
+        $query = Coupons::forListing(now())->addSelect('stores.genre');
+
+        // 検索範囲を先に確定し、画面で選べる条件と検索対象を一致させる。
+        if ($area) {
+            $postal = Auth::guard('web')->user()->postal_code;
+            $address = $postal ? Zipcodes::where('zipcode', $postal)->first(['prefecture', 'city']) : null;
+            $query->inMunicipality($address->prefecture ?? null, $address->city ?? null);
+            $areaPrefecture = array_search($address->prefecture ?? null, config('commons.prefectures'), true);
+        } elseif ($special_futures) {
+            // 99は全カテゴリ。旧データの複数指定と、美容院の番号 0 も扱う。
+            $genres = array_diff((array) json_decode($special_futures->genre ?? '[]', true), ['', 99]);
+            if ($genres) {
+                $categories = array_intersect_key($categories, array_flip($genres));
+                $query->whereIn('stores.genre', array_keys($categories));
+                if (count($categories) < 2 || !isset($categories[$filters['gid'] ?? ''])) {
+                    unset($filters['gid']);
+                }
+            }
+        }
+
+        $list_coupons = $this->applyCouponFilters($query, $filters, $special_futures)->paginate(10)->appends($filters);
         // 販売終了で件数が減っても、開いていたページから最後の有効なページに戻す。
         if ($list_coupons->currentPage() > $list_coupons->lastPage()) {
             return redirect()->to($list_coupons->url($list_coupons->lastPage()));
         }
 
-        return view('site.couponlist', compact('list_coupons', 'special_futures', 'filters'));
+        return view('site.couponlist', compact('list_coupons', 'special_futures', 'filters', 'categories', 'area', 'areaPrefecture'));
     }
 
     /** 一覧と詳細のリンクに引き継ぐ検索条件。ジャンル番号の 0 も有効な値。 */
@@ -206,6 +229,17 @@ class SiteController extends Controller
             }
             abort_unless(is_scalar($value) && mb_strlen((string) $value) <= 100, 422);
             $filters[$key] = (string) $value;
+        }
+        // カテゴリは追加条件。特集とマイエリアだけが検索範囲を切り替える。
+        $search = $filters['search'] ?? '';
+        if ($search === 'category' && isset($filters['gid'])) {
+            unset($filters['search']);
+        }
+        if ($search !== 'special_futures') {
+            unset($filters['id']);
+        }
+        if ($search === 'area') {
+            unset($filters['prefecture']);
         }
         if (isset($filters['gid'])) {
             abort_unless(array_key_exists($filters['gid'], config('commons.genre')), 404);
@@ -231,17 +265,9 @@ class SiteController extends Controller
     }
 
     /** 販売中のクーポンを一覧の検索条件と並び順で絞り込む。 */
-    private function availableCouponList(array $filters, $feature)
+    private function applyCouponFilters($query, array $filters, $feature)
     {
-        $now = now();
-        $query = Coupons::forListing($now)->addSelect('stores.genre');
-
-        $search = $filters['search'] ?? '';
-        if ($search === 'area') {
-            $postal = Auth::guard('web')->user()->postal_code;
-            $area = $postal ? Zipcodes::where('zipcode', $postal)->first(['prefecture', 'city']) : null;
-            $query->inMunicipality($area->prefecture ?? null, $area->city ?? null);
-        } elseif (!in_array($search, ['', 'category', 'special_futures'], true) || ($search === 'category' && !isset($filters['gid']))) {
+        if (!in_array($filters['search'] ?? '', ['', 'area', 'special_futures'], true)) {
             $query->whereRaw('1 = 0');
         }
 
@@ -281,12 +307,6 @@ class SiteController extends Controller
             if ($weekdays) {
                 $query->whereIn('coupons.day_of_the_week', $weekdays);
             }
-            $genres = json_decode($feature->genre ?? '[]', true);
-            $genres = is_array($genres) ? $genres : [$feature->genre];
-            $genres = array_filter($genres, function ($genre) { return $genre !== null && $genre !== '' && $genre != 99; });
-            if ($genres) {
-                $query->whereIn('stores.genre', $genres);
-            }
             if ($feature->discount_rate > 0) {
                 $query->where('coupons.discount_rate', '>=', $feature->discount_rate);
             }
@@ -298,7 +318,7 @@ class SiteController extends Controller
             }
         }
 
-        return $query->inDisplayOrder($now, ($filters['sort'] ?? '') === 'soon');
+        return $query->inDisplayOrder(($filters['sort'] ?? '') === 'soon');
     }
 
     public function coupondetail(Request $request)

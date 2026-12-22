@@ -11,7 +11,6 @@
     --site-color-brand-dark: #6b4e3d;
     --site-color-sand: #f2ebdf;
     --site-color-surface: #fff8f0;
-    --site-color-danger: #e63946;
     --control-border: #ccc;
     --action-ink: #282018;
     --action-hover: #b58e54;
@@ -20,8 +19,6 @@
     --soft-rule: #e7dfd0;
     --coupon-time-bg: var(--site-color-sand);
     --coupon-photo-ratio: 3 / 2;
-    --coupon-list-photo-width: clamp(76px, 22vw, 126px);
-    --coupon-deadline-bg: #846a23;
     --site-radius-sm: 8px;
     --site-radius-md: 12px;
     --site-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -163,21 +160,6 @@ body > .container {
     border-color: var(--action-hover);
     background: var(--action-hover);
     color: var(--action-ink);
-}
-
-.site-button--secondary,
-.site-button--secondary:link,
-.site-button--secondary:visited {
-    border-color: var(--control-border);
-    background: #ffffff;
-    color: var(--site-color-muted);
-}
-
-.site-button--secondary:hover,
-.site-button--secondary:focus-visible {
-    border-color: var(--site-color-brand-dark);
-    background: var(--site-color-surface);
-    color: var(--site-color-brand-dark);
 }
 
 :is(a, button):focus-visible {
