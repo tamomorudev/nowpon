@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="robots" content="nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="急に空いた予約枠を日時限定クーポンに。ナウポンなら月額利用料0円で、空いた日時・メニュー・価格をお店で設定できます。">
-  <title>店舗向け｜ナウポン 空いた予約枠を来店のきっかけに</title>
+  <title>店舗向け｜空いた予約枠を月額0円でクーポン掲載｜ナウポン</title>
+  <link rel="canonical" href="{{ url('/about/for-stores') }}">
   <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
   <link rel="stylesheet" href="{{ versionedAsset('about/assets/layout.css') }}">
   <link rel="stylesheet" href="{{ versionedAsset('about/assets/stores.css') }}">
-  <script src="/about/assets/landing.js?v=20261129" defer></script>
+  <script src="{{ versionedAsset('about/assets/landing.js') }}" defer></script>
 </head>
 <body>
   @component('layouts.header', ['logoHref' => '/about/for-customers', 'logoLabel' => 'ナウポンのお客さま向けページへ'])
@@ -176,15 +176,6 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer" id="footer">
-    <div class="section-inner footer-inner">
-      <nav aria-label="フッターナビゲーション">
-        <a href="/site/terms">利用規約</a>
-        <a href="/site/privacypolicy">プライバシーポリシー</a>
-        <a href="/site/contact">お問い合わせ</a>
-      </nav>
-      <p>© <span id="year">2026</span> ナウポン</p>
-    </div>
-  </footer>
+  @include('layouts.footer', ['landing' => true])
 </body>
 </html>

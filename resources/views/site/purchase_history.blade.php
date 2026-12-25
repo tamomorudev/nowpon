@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <title>購入履歴 | ナウポン</title>
     <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/purchase-history.css') }}">

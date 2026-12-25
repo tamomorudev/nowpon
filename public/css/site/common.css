@@ -188,7 +188,7 @@ body > .container {
 }
 
 .category-controls svg,
-.coupon-board :is(.cat, .service-name) svg,
+.coupon-board .cat svg,
 .coupon-genre svg {
     fill: none;
     stroke: currentColor;

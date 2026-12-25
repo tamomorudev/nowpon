@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ナウポンのプライバシーポリシーです。個人情報の収集方法や利用目的、第三者への提供、開示・訂正・削除についてご確認いただけます。">
+    <link rel="canonical" href="{{ route('privacypolicy') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/content-page.css') }}">
     <title>プライバシーポリシー | ナウポン</title>

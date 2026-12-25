@@ -1,21 +1,15 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
-    <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-card.css') }}">
-    <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-list.css') }}">
-    <title>{{ $special_futures->name ?? 'クーポン一覧' }} | ナウポン</title>
-</head>
-<body>
-@include('layouts.header')
 @php
     $soon = ($filters['sort'] ?? '') === 'soon';
     $genre = $filters['gid'] ?? null;
+    $genreName = $categories[$genre] ?? null;
+    $currentPage = $list_coupons->currentPage();
+    $lastPage = $list_coupons->lastPage();
     $detailFilters = $filters;
-    if (!$list_coupons->onFirstPage()) {
-        $detailFilters['page'] = $list_coupons->currentPage();
+    $pageLabel = '';
+    if ($currentPage > 1) {
+        $detailFilters['page'] = $currentPage;
+        $pageLabel = '（'.$currentPage.'ページ目）';
     }
     $allCategories = Arr::except($filters, 'gid');
     // 選択欄での変更と同じく、上位の条件を外したときは連動する路線・駅も外す。
@@ -24,7 +18,7 @@
         'station_line' => ['station_line', 'station'],
     ];
     $conditions = array_filter([
-        'gid' => $genre !== null ? $categories[$genre] : null,
+        'gid' => $genreName,
         'prefecture' => isset($filters['prefecture']) ? config('commons.prefectures')[$filters['prefecture']] : null,
         'station_line' => $filters['station_line'] ?? null,
         'station' => $filters['station'] ?? null,
@@ -35,19 +29,43 @@
     if ($area) {
         $conditions = ['search' => 'マイエリア'] + $conditions;
     }
+
+    $heading = $special_futures->name ?? ($genreName ? $genreName.'のクーポン一覧' : 'クーポン一覧');
+    $outline = trim($special_futures->outline ?? '');
+    // 複数ページでは並び順によって各ページに載るクーポンが変わる。
+    $canonicalFilters = $soon && $lastPage > 1 ? $detailFilters : Arr::except($detailFilters, 'sort');
 @endphp
-<main class="container coupon-board" aria-label="クーポン一覧">
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $heading }}{{ $pageLabel }} | ナウポン</title>
+    @if ($area)
+        <meta name="robots" content="noindex">
+    @else
+        <meta name="description" content="{{ $outline ?: $heading.'。エリアや最寄り駅から空き枠を探して、利用日時や料金、購入期限を比較できます。' }}">
+        <link rel="canonical" href="{{ route('couponlist', $canonicalFilters) }}">
+    @endif
+    <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
+    <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-card.css') }}">
+    <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-list.css') }}">
+</head>
+<body>
+@include('layouts.header')
+<main class="container coupon-board" aria-labelledby="list-title">
     @if ($special_futures)
         <article class="feature-intro">
             <div>
-                <h1>{{ $special_futures->name }}</h1>
-                @if ($special_futures->outline)<p>{{ $special_futures->outline }}</p>@endif
+                <h1 id="list-title">{{ $heading }}</h1>
+                @if ($outline)<p>{{ $outline }}</p>@endif
                 <div>{!! $special_futures->detail !!}</div>
             </div>
             @if ($featureImage = publicImageUrl($special_futures->image))
                 <img src="{{ $featureImage }}" alt="">
             @endif
         </article>
+    @else
+        <h1 id="list-title" class="visually-hidden">{{ $heading }}</h1>
     @endif
     @if (count($categories) > 1)
         <nav class="categories" aria-label="カテゴリで探す">
@@ -146,7 +164,7 @@
     @endif
 
     <div class="section-top">
-        <span class="result-count">全{{ number_format($list_coupons->total()) }}件</span>
+        <h2 class="result-count"><span class="visually-hidden">検索結果 </span>全{{ number_format($list_coupons->total()) }}件</h2>
         <nav class="order-links" aria-label="クーポンの並び順">
             <a href="{{ route('couponlist', Arr::except($filters, 'sort')) }}" @unless ($soon) aria-current="page" @endunless>新着順</a>
             <a href="{{ route('couponlist', array_merge($filters, ['sort' => 'soon'])) }}" @if ($soon) aria-current="page" @endif>利用日時順</a>
@@ -159,29 +177,32 @@
     @empty
         <p class="empty">{{ $conditions || $special_futures ? '条件に合うクーポンはありません。' : '現在、発行中のクーポンはありません。' }}</p>
     @endforelse
-    @if ($list_coupons->hasPages())
+    @if ($lastPage > 1)
         <div class="coupon-pages">
             <p>{{ number_format($list_coupons->firstItem()) }}〜{{ number_format($list_coupons->lastItem()) }}件 / 全{{ number_format($list_coupons->total()) }}件</p>
             @php
-                // 小さい画面でも直接ページを選べるよう、現在地を含む最大3ページを表示する。
-                $lastPage = $list_coupons->lastPage();
-                $firstPageLink = max(1, min($list_coupons->currentPage() - 1, $lastPage - 2));
+                // 前後のページを含む最大3件のリンクを「前へ」「次へ」でも使う。
+                $firstPageLink = max(1, min($currentPage - 1, $lastPage - 2));
+                $pageLinks = $list_coupons->getUrlRange($firstPageLink, min($firstPageLink + 2, $lastPage));
+                if ($firstPageLink === 1) {
+                    $pageLinks[1] = route('couponlist', $filters);
+                }
             @endphp
             <nav aria-label="クーポン一覧のページ切り替え">
-                @if ($list_coupons->onFirstPage())
+                @if ($currentPage === 1)
                     <span aria-disabled="true">前へ</span>
                 @else
-                    <a href="{{ $list_coupons->previousPageUrl() }}" rel="prev">前へ</a>
+                    <a href="{{ $pageLinks[$currentPage - 1] }}" rel="prev">前へ</a>
                 @endif
-                @foreach ($list_coupons->getUrlRange($firstPageLink, min($firstPageLink + 2, $lastPage)) as $page => $url)
-                    @if ($page === $list_coupons->currentPage())
+                @foreach ($pageLinks as $page => $url)
+                    @if ($page === $currentPage)
                         <span aria-current="page" aria-label="{{ $page }}ページ目">{{ $page }}</span>
                     @else
                         <a href="{{ $url }}" aria-label="{{ $page }}ページ目">{{ $page }}</a>
                     @endif
                 @endforeach
-                @if ($list_coupons->hasMorePages())
-                    <a href="{{ $list_coupons->nextPageUrl() }}" rel="next">次へ</a>
+                @if ($currentPage < $lastPage)
+                    <a href="{{ $pageLinks[$currentPage + 1] }}" rel="next">次へ</a>
                 @else
                     <span aria-disabled="true">次へ</span>
                 @endif

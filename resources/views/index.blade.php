@@ -3,7 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ナウポン｜空き枠のクーポンを探す</title>
+    <title>ナウポン｜美容院・整体などの空き枠を日時限定クーポンで予約</title>
+    <meta name="description" content="キャンセルなどで急に空いたお店の予約枠が日時限定のクーポンに。美容院や整体、リラクなどの空き枠をエリアや最寄り駅から探して、お得に予約できます。">
+    <link rel="canonical" href="{{ route('top') }}">
     @if (app()->isProduction())
         <meta name="google-site-verification" content="vlay6da4V-UoBTUncfUWItlxw7pNuIZurF-xCs-GrNg">
     @endif
@@ -98,7 +100,7 @@
             <div class="tiles" id="category-items">
                 @foreach (config('commons.genre') as $genreId => $genre)
                     @php($genreImage = 'assets/customer/genre-'.$genreId.'.jpg')
-                    <a href="{{ route('couponlist', ['search' => 'category', 'gid' => $genreId]) }}">
+                    <a href="{{ route('couponlist', ['gid' => $genreId]) }}">
                         <img src="{{ versionedAsset($genreImage) }}" alt="" loading="lazy">
                         <span>{{ $genre }} <span aria-hidden="true">›</span></span>
                     </a>

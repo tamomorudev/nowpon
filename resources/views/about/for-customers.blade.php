@@ -2,14 +2,14 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="robots" content="nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="キャンセルなどで急に空いたお店の予約枠が日時限定クーポンに。予定が合う枠に出会えたらお得に利用できるナウポン。">
-  <title>ナウポン｜予定が合えば美容もケアもお得に</title>
+  <title>日時限定クーポンの使い方｜ナウポン</title>
+  <link rel="canonical" href="{{ url('/about/for-customers') }}">
   <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
   <link rel="stylesheet" href="{{ versionedAsset('about/assets/layout.css') }}">
   <link rel="stylesheet" href="{{ versionedAsset('about/assets/customers.css') }}">
-  <script src="/about/assets/landing.js?v=20261129" defer></script>
+  <script src="{{ versionedAsset('about/assets/landing.js') }}" defer></script>
 </head>
 <body id="top">
   @component('layouts.header', ['logoHref' => '#top', 'logoLabel' => 'ナウポンのページ先頭へ'])
@@ -90,7 +90,7 @@
       <!-- 店舗・日時・料金はローカルのサンプルデータを使い、各カードから該当ジャンルの一覧へつなぐ。 -->
       <div class="examples-list" role="list" aria-label="クーポンの掲載例">
         <article class="example-card" role="listitem">
-          <a href="/site/couponlist?search=category&amp;gid=0">
+          <a href="{{ route('couponlist', ['gid' => 0]) }}">
             <div class="example-card-photo">
               <img src="/about/assets/examples/haircut.jpg" alt="美容師が持ち上げた髪にハサミを入れる様子とお客さまの表情" width="852" height="568" loading="lazy" decoding="async">
               <time datetime="2026-11-18T12:00:00+09:00"><span>空き枠</span>11/18 12:00</time>
@@ -103,7 +103,7 @@
           </a>
         </article>
         <article class="example-card" role="listitem">
-          <a href="/site/couponlist?search=category&amp;gid=0">
+          <a href="{{ route('couponlist', ['gid' => 0]) }}">
             <div class="example-card-photo">
               <img src="/about/assets/examples/head-spa.jpg" alt="顔に白いタオルをかけたお客さまがシャンプー台で髪を流してもらう様子" width="852" height="568" loading="lazy" decoding="async">
               <time datetime="2026-11-18T15:00:00+09:00"><span>空き枠</span>11/18 15:00</time>
@@ -116,7 +116,7 @@
           </a>
         </article>
         <article class="example-card" role="listitem">
-          <a href="/site/couponlist?search=category&amp;gid=1">
+          <a href="{{ route('couponlist', ['gid' => 1]) }}">
             <div class="example-card-photo">
               <img src="/about/assets/examples/seitai.jpg" alt="施術者がベッドに横たわるお客さまの脚を支える様子" width="852" height="568" loading="lazy" decoding="async">
               <time datetime="2026-11-18T11:00:00+09:00"><span>空き枠</span>11/18 11:00</time>
@@ -129,7 +129,7 @@
           </a>
         </article>
         <article class="example-card" role="listitem">
-          <a href="/site/couponlist?search=category&amp;gid=10">
+          <a href="{{ route('couponlist', ['gid' => 10]) }}">
             <div class="example-card-photo">
               <img src="/about/assets/examples/dog-grooming.jpg" alt="トリマーがハサミでシュナウザーの眉まわりの毛を整える様子" width="852" height="568" loading="lazy" decoding="async">
               <time datetime="2026-11-19T11:00:00+09:00"><span>空き枠</span>11/19 11:00</time>
@@ -211,15 +211,6 @@
       </div>
     </aside>
   </main>
-  <footer class="site-footer" id="footer">
-    <div class="section-inner footer-inner">
-      <nav aria-label="フッターナビゲーション">
-        <a href="/site/terms">利用規約</a>
-        <a href="/site/privacypolicy">プライバシーポリシー</a>
-        <a href="/site/contact">お問い合わせ</a>
-      </nav>
-      <p>© <span id="year">2026</span> ナウポン</p>
-    </div>
-  </footer>
+  @include('layouts.footer', ['landing' => true])
 </body>
 </html>

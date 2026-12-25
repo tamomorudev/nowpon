@@ -86,7 +86,7 @@
 }
 
 .service {
-    display: block;
+    margin: 0;
     color: var(--site-color-brand-dark);
     font-size: clamp(16px, 5.4cqi, 22px);
     line-height: 1.45;
@@ -342,6 +342,8 @@
 }
 
 .service-name {
+    margin: 0;
+    font: inherit;
     text-wrap: balance;
     line-break: strict;
 }

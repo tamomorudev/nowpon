@@ -8,6 +8,11 @@
     $hasStoreMap = !empty($coupon->google_map_embed_url);
     $storeWebsite = $coupon->store_website;
     $access = $coupon->stationAccessFor($filters['station_line'] ?? null, $filters['station'] ?? null);
+    $duration = $coupon->duration_label;
+    $service = trim($coupon->coupon_name.' '.$duration);
+    $primaryAccess = $coupon->station_access;
+    $storeLabel = $coupon->store_name.($primaryAccess ? '（'.$primaryAccess.'）' : '');
+    $visitLabel = $start ? $start->format('Y年n月j日 H:i').'から' : '';
 @endphp
 <html lang="ja">
 <head>
@@ -19,7 +24,9 @@
     @endif
     <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-card.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-detail.css') }}">
-    <title>{{ $coupon->coupon_name }} | ナウポン</title>
+    <title>{{ $service }}｜{{ $coupon->store_name }}｜ナウポン</title>
+    <meta name="description" content="{{ $storeLabel }}で{{ $visitLabel }}使える「{{ $service }}」のクーポンです。料金や購入期限をご確認ください。">
+    <link rel="canonical" href="{{ route('coupondetail', ['cid' => $coupon->coupon_code]) }}">
 </head>
 <body>
 @include('layouts.header')
@@ -69,7 +76,7 @@
                         <svg viewBox="0 0 26 26" width="20" height="20" aria-hidden="true"><use href="{{ asset('assets/customer/genre-icons.svg') }}#genre-{{ $coupon->genre }}"></use></svg>
                         {{ config('commons.genre')[$coupon->genre] ?? '' }}
                     </p>
-                    <h1 id="coupon-title">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<small>{{ $duration }}</small>@endif</h1>
+                    <h1 id="coupon-title">{{ $coupon->coupon_name }} @if ($duration)<small>{{ $duration }}</small>@endif</h1>
                     <span class="shop">
                         {{ $coupon->store_name }}
                         @if ($access)
@@ -145,7 +152,7 @@
                                 <div>
                                     <dt>アクセス</dt>
                                     <dd>
-                                        {{ $coupon->line }} {{ $coupon->station_access }}
+                                        {{ $coupon->line }} {{ $primaryAccess }}
                                         @if ($coupon->station_2)
                                             <span class="store-access-secondary">{{ $coupon->line_2 }} {{ $coupon->second_station_access }}</span>
                                         @endif

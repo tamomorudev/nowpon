@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ナウポンの利用規約です。会員登録やアカウント管理、クーポンの利用条件、禁止事項をご確認ください。">
+    <link rel="canonical" href="{{ route('terms') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/content-page.css') }}">
     <title>利用規約 | ナウポン</title>

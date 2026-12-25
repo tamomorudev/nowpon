@@ -8,6 +8,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/purchase-flow.css') }}">
     <title>{{ $title }} | ナウポン</title>

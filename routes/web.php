@@ -22,11 +22,6 @@ use App\Http\Controllers\ContactController;
 |
 */
 
-/*
-Route::get('/', function () {
-    return view('welcome');
-});
-*/
 Route::get('/', [App\Http\Controllers\TopController::class, 'index'])->name('top');
 Route::view('about/for-customers', 'about.for-customers');
 Route::view('about/for-stores', 'about.for-stores');

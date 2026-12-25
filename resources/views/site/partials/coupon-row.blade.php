@@ -32,15 +32,15 @@
         @endif
         <strong>{{ $coupon->store_name }}</strong>
     </span>
-    <span class="row-service">
-        <span class="service-name">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</span>
+    <div class="row-service">
+        <h3 class="service-name">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</h3>
         <span class="row-amount">
             <strong class="row-price" aria-label="利用総額 {{ $total }}円">¥{{ $total }}</strong>
             @if ($coupon->discount_rate > 0)
                 <span class="comparison"><s title="通常価格">¥{{ number_format($coupon->regular_total) }}</s> <b>{{ $coupon->discount_rate }}%OFF</b></span>
             @endif
         </span>
-    </span>
+    </div>
     <span class="row-deadline">
         <small>購入期限</small>
         <time datetime="{{ $end->toIso8601String() }}">{{ $end->isToday() ? '本日' : $end->format('n/j') }} {{ $end->format('H:i') }}</time>

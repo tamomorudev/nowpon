@@ -24,8 +24,8 @@
             @endif
         </span>
     </span>
-    <span class="slot-body">
-        <strong class="service">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</strong>
+    <div class="slot-body">
+        <h3 class="service">{{ $coupon->coupon_name }} @if ($duration = $coupon->duration_label)<span class="duration">{{ $duration }}</span>@endif</h3>
         <span class="shop">
             @if ($genreLabel ?? null){{ $genreLabel }} / @endif{{ $coupon->store_name }}
             @if ($access = $coupon->station_access)
@@ -35,7 +35,7 @@
                 </span>
             @endif
         </span>
-    </span>
+    </div>
     @include('site.partials.coupon-price')
     <span class="cutoff">
         <time datetime="{{ $end->toIso8601String() }}">

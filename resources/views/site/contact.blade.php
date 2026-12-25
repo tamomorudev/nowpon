@@ -1,5 +1,9 @@
 @extends('layouts.auth', ['showMemberMenu' => true])
 @section('title', 'お問い合わせ | ナウポン')
+@section('meta')
+    <meta name="description" content="ナウポンのお問い合わせ窓口です。クーポンの利用に関するご質問や店舗からの掲載相談を受け付けています。">
+    <link rel="canonical" href="{{ route('contact') }}">
+@endsection
 
 @section('content')
 <main class="container auth contact">

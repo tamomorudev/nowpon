@@ -2,9 +2,6 @@
 (() => {
   'use strict';
 
-  const year = document.getElementById('year');
-  if (year) year.textContent = new Date().getFullYear();
-
   // スクリプトが使える時だけタブを表示し、それ以外は全機能の説明を読めるようにする。
   document.querySelectorAll('[data-demo-tabs]').forEach((group) => {
     const tabList = group.querySelector('[role="tablist"]');
