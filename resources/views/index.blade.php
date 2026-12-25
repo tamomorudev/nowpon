@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ナウポン｜空き枠のクーポンを探す</title>
+    @if (app()->isProduction())
+        <meta name="google-site-verification" content="vlay6da4V-UoBTUncfUWItlxw7pNuIZurF-xCs-GrNg">
+    @endif
     <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/coupon-card.css') }}">
     <link rel="stylesheet" href="{{ versionedAsset('css/site/home.css') }}">
@@ -24,7 +27,7 @@
                 </div>
                 <h1 class="hero-inner">予定に合う空き枠を<br>お得に見つける</h1>
             </div>
-            <a class="hero-stores" href="{{ url('/about/for-stores') }}/">
+            <a class="hero-stores" href="{{ url('/about/for-stores') }}">
                 <span class="store-invite">
                     空いた予約枠をクーポンに
                     <strong>掲載店舗を募集中</strong>

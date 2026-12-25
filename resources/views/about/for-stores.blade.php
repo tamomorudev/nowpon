@@ -6,25 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="急に空いた予約枠を日時限定クーポンに。ナウポンなら月額利用料0円で、空いた日時・メニュー・価格をお店で設定できます。">
   <title>店舗向け｜ナウポン 空いた予約枠を来店のきっかけに</title>
-  <link rel="stylesheet" href="/css/site/common.css?v=20261222">
-  <link rel="stylesheet" href="/about/assets/layout.css?v=20261221">
-  <link rel="stylesheet" href="/about/assets/stores.css?v=20261221">
+  <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
+  <link rel="stylesheet" href="{{ versionedAsset('about/assets/layout.css') }}">
+  <link rel="stylesheet" href="{{ versionedAsset('about/assets/stores.css') }}">
   <script src="/about/assets/landing.js?v=20261129" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">本文へ移動</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="/about/for-customers/" aria-label="ナウポンのお客さま向けページへ">
-        <img src="/assets/images/logo-nowpon.png" alt="Nowpon" width="716" height="182">
-      </a>
-      <nav class="nav" aria-label="店舗向けナビゲーション">
-        <a class="consumer-link" href="/about/for-customers/">お客さま向け</a>
-        <a href="/store/">ログイン</a>
-        <a class="cta" href="/site/contact">掲載相談</a>
-      </nav>
-    </div>
-  </header>
+  @component('layouts.header', ['logoHref' => '/about/for-customers', 'logoLabel' => 'ナウポンのお客さま向けページへ'])
+    <nav class="header-nav" aria-label="店舗向けナビゲーション">
+      <a class="consumer-link" href="/about/for-customers">お客さま向け</a>
+      <a href="/store/">ログイン</a>
+      <a class="cta" href="/site/contact">掲載相談</a>
+    </nav>
+  @endcomponent
   <main id="main">
     <section class="store-intro" aria-labelledby="store-intro-title">
       <div class="hero-stage store-intro__inner">

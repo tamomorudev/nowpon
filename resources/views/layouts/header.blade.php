@@ -1,12 +1,31 @@
-{{-- 案内ページでは使用しない欧文フォントは、会員サイトの共通ヘッダーで読み込む。 --}}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
-<header class="customer-header{{ !empty($compactHeader) ? ' customer-header--compact' : '' }}">
+@if (app()->isProduction())
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PE02F92YYG"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-PE02F92YYG');
+    </script>
+@endif
+
+{{-- 案内ページは各ページのメニューを渡し、本サイトはログイン状態に応じて表示する。 --}}
+@php($isLanding = isset($slot))
+@if ($isLanding)
+    <a class="skip-link" href="#main">本文へ移動</a>
+@else
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&amp;display=swap">
+@endif
+<header @class(['customer-header', 'customer-header--compact' => !empty($compactHeader)])>
     <div class="customer-header__bar">
-        <a class="customer-header__brand" href="{{ route('top') }}" aria-label="ナウポン トップ">
+        <a class="customer-header__brand"
+           href="{{ $logoHref ?? route('top') }}"
+           aria-label="{{ $logoLabel ?? 'ナウポン トップ' }}">
             <img src="{{ asset('assets/images/logo-nowpon.png') }}" width="716" height="182" alt="Nowpon">
         </a>
-        @empty($compactHeader)
-        <nav aria-label="メインメニュー">
+        @if ($isLanding)
+            {{ $slot }}
+        @elseif (empty($compactHeader))
+        <nav class="customer-header__menu" aria-label="メインメニュー">
             @auth('web')
                 <details>
                     <summary>会員メニュー</summary>
@@ -40,6 +59,6 @@
                 @show
             @endauth
         </nav>
-        @endempty
+        @endif
     </div>
 </header>

@@ -6,22 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="キャンセルなどで急に空いたお店の予約枠が日時限定クーポンに。予定が合う枠に出会えたらお得に利用できるナウポン。">
   <title>ナウポン｜予定が合えば美容もケアもお得に</title>
-  <link rel="stylesheet" href="/css/site/common.css?v=20261222">
-  <link rel="stylesheet" href="/about/assets/layout.css?v=20261221">
-  <link rel="stylesheet" href="/about/assets/customers.css?v=20261129-2">
+  <link rel="stylesheet" href="{{ versionedAsset('css/site/common.css') }}">
+  <link rel="stylesheet" href="{{ versionedAsset('about/assets/layout.css') }}">
+  <link rel="stylesheet" href="{{ versionedAsset('about/assets/customers.css') }}">
   <script src="/about/assets/landing.js?v=20261129" defer></script>
 </head>
 <body id="top">
-  <a class="skip-link" href="#main">本文へ移動</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#top" aria-label="ナウポンのページ先頭へ"><img src="/assets/images/logo-nowpon.png" alt="Nowpon" width="716" height="182"></a>
-      <nav class="header-nav" aria-label="メインナビゲーション">
-        <a class="nav-text" href="/about/for-stores/">店舗の方へ</a>
-        <a class="button button-gold header-search" href="/">空き枠を見てみる<svg class="arrow" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h23M16 3l9 9-9 9"/></svg></a>
-      </nav>
-    </div>
-  </header>
+  @component('layouts.header', ['logoHref' => '#top', 'logoLabel' => 'ナウポンのページ先頭へ'])
+    <nav class="header-nav" aria-label="メインナビゲーション">
+      <a class="nav-text" href="/about/for-stores">店舗の方へ</a>
+      <a class="button button-gold header-search" href="/">空き枠を見てみる<svg class="arrow" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h23M16 3l9 9-9 9"/></svg></a>
+    </nav>
+  @endcomponent
   <main id="main" class="consumer-photos">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-stage">
@@ -211,7 +207,7 @@
       <div class="merchant-copy">
         <h2 id="merchant-title"><span class="phrase">空き枠を掲載したい</span><span class="phrase">店舗の方へ</span></h2>
         <p>急に空いた予約枠を日時限定で販売できます。</p>
-        <a class="button button-outline" href="/about/for-stores/">店舗向けのご案内<svg class="arrow" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h23M16 3l9 9-9 9"/></svg></a>
+        <a class="button button-outline" href="/about/for-stores">店舗向けのご案内<svg class="arrow" viewBox="0 0 28 24" aria-hidden="true"><path d="M2 12h23M16 3l9 9-9 9"/></svg></a>
       </div>
     </aside>
   </main>

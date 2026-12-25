@@ -28,25 +28,15 @@ h1, h2, h3 {
 h2 { font-size: var(--lp-section-size); }
 h3 { font-size: var(--lp-subheading-size); }
 
-.site-header {
-  background: #fff;
-  border-bottom: 1px solid #eee8df;
-}
-.header-inner {
+/* 案内ページではロゴとメニューが収まらないときに折り返す。 */
+.customer-header__bar {
   --lp-header-action-height: 48px;
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  width: min(100%, 1600px);
-  min-height: var(--site-header-height);
-  margin-inline: auto;
-  padding: var(--site-header-padding);
   gap: 32px;
 }
-.header-inner nav { max-width: 100%; margin-inline-start: auto; flex-wrap: wrap; }
-.header-inner .brand { display: block; flex-shrink: 0; }
-.header-inner .brand img { display: block; width: var(--site-logo-width); height: auto; }
+.customer-header__brand { flex-shrink: 0; }
+.header-nav { max-width: 100%; flex-wrap: wrap; font-size: var(--lp-nav-size); }
+.header-nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 
 .hero-stage {
   width: min(100%, 1800px);
@@ -100,7 +90,7 @@ h3 { font-size: var(--lp-subheading-size); }
     --lp-nav-size: .8125rem;
     --lp-footer-size: .8125rem;
   }
-  .header-inner {
+  .customer-header__bar {
     --lp-header-action-height: 44px;
     gap: 12px;
   }

@@ -17,9 +17,8 @@ mark { color: inherit; background: var(--highlight); padding: 0 .12em; }
 .skip-link:focus { top: 12px; }
 
 /* ヘッダーは写真から独立した白い面。主要な検索導線だけを強調する。 */
-.site-header { position: sticky; top: 0; z-index: 20; }
-.header-nav { display: flex; align-items: center; gap: 34px; font-size: var(--lp-nav-size); font-weight: 700; }
-.nav-text { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; text-decoration: none; }
+.customer-header { position: sticky; top: 0; z-index: 20; }
+.header-nav { gap: 34px; }
 .nav-text:hover { text-decoration: underline; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 28px; min-height: 62px; padding: 15px 30px; border: 1px solid transparent; border-radius: 999px; font-size: var(--lp-action-size); font-weight: 700; line-height: 1.5; text-align: center; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
 .arrow { width: 27px; height: 24px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s ease; }
@@ -28,7 +27,7 @@ mark { color: inherit; background: var(--highlight); padding: 0 .12em; }
 .button-gold:hover { background: #d5b580; }
 .button-outline { background: #fff; border-color: var(--site-color-brand-dark); color: var(--site-color-brand-dark); }
 .button-outline:hover { background: var(--soft); }
-.header-search { min-height: var(--lp-header-action-height); padding: 10px 22px; gap: 19px; font-size: inherit; white-space: nowrap; }
+.header-nav .header-search { min-height: var(--lp-header-action-height); padding: 10px 22px; gap: 19px; font-size: inherit; }
 .header-search .arrow { width: 23px; height: 21px; }
 
 /* 写真は画面端まで使い、文字側との境界だけを斜めにする。文章は白い領域から出さない。 */
@@ -244,7 +243,7 @@ mark { color: inherit; background: var(--highlight); padding: 0 .12em; }
   .example-card-price { text-align: left; }
   section, aside, main { scroll-margin-top: 5.625rem; }
   .header-nav .nav-text { display: none; }
-  .header-search { padding: 10px 18px; }
+  .header-nav .header-search { padding: 10px 18px; }
   .hero-media { height: clamp(210px, 43vw, 300px); }
   .hero-copy { grid-template-columns: 1fr; padding-block: 28px 18px; }
   .hero h1 { grid-row: auto; font-size: clamp(36px, 6vw, 45px); line-height: 1.38; }
@@ -295,7 +294,7 @@ mark { color: inherit; background: var(--highlight); padding: 0 .12em; }
   .examples-footer { align-items: flex-start; margin-top: 24px; gap: 12px; }
   .examples-footer > p { font-size: 12px; }
   .examples-footer .text-action { margin-left: auto; }
-  .header-search { padding: 10px 13px; gap: 10px; }
+  .header-nav .header-search { padding: 10px 13px; gap: 10px; }
   .header-search .arrow { width: 19px; height: 18px; }
   .hero-media { height: clamp(185px, 54vw, 270px); gap: 3px; }
   .hero-copy { padding-block: 24px 14px; }

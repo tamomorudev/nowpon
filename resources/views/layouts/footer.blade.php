@@ -5,7 +5,7 @@
             <a href="{{ route('privacypolicy') }}">プライバシーポリシー</a>
             <a href="{{ route('contact') }}">お問い合わせ</a>
         </nav>
-        <a href="{{ url('/about/for-customers') }}/">ナウポンとは</a>
+        <a href="{{ url('/about/for-customers') }}">ナウポンとは</a>
         <small>© {{ date('Y') }} ナウポン</small>
     </div>
 </footer>

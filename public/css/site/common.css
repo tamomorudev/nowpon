@@ -197,7 +197,7 @@ body > .container {
     stroke-linejoin: round;
 }
 
-/* 案内ページと同じ幅・左右の余白でロゴとメインメニューを配置する。 */
+/* 本サイトと両案内ページの共通ヘッダー */
 .customer-header {
     flex-shrink: 0;
     position: relative;
@@ -205,7 +205,6 @@ body > .container {
     color: #302923;
     background: #fff;
     border-bottom: 1px solid #eee8df;
-    font: 14px/1.5 var(--site-font);
 }
 .customer-header__bar {
     display: flex;
@@ -217,19 +216,19 @@ body > .container {
     margin-inline: auto;
     padding: var(--site-header-padding);
 }
-.customer-header__brand { display: inline-flex; min-width: 0; align-items: center; min-height: 44px; }
+.customer-header__brand { display: inline-flex; min-width: 0; align-items: center; min-height: 44px; text-decoration: none; }
 .customer-header__brand img { display: block; width: var(--site-logo-width); height: auto; }
 .customer-header nav {
     display: flex;
-    flex: none;
-    gap: 10px;
+    align-items: center;
     margin-inline-start: auto;
     white-space: nowrap;
-    font-size: 13px;
     font-weight: 700;
 }
-.customer-header a:not(.site-button) { color: inherit; text-decoration: none; }
-.customer-header nav .site-button { width: auto; padding-inline: 20px; }
+
+/* 本サイトの会員メニュー */
+.customer-header__menu { flex: none; gap: 10px; font-size: 13px; line-height: 1.5; }
+.customer-header__menu .site-button { width: auto; padding-inline: 20px; }
 .header-account-links a:hover, .customer-header summary:hover { text-decoration: underline; text-underline-offset: 4px; }
 .customer-header details { position: relative; }
 .customer-header summary { display: flex; min-height: 44px; align-items: center; list-style: none; cursor: pointer; }
@@ -258,7 +257,7 @@ body > .container {
     border-radius: 7px;
     box-shadow: 0 6px 18px #3024141a;
 }
-.header-account-links a { display: block; padding: 9px 14px; overflow-wrap: anywhere; white-space: normal; }
+.header-account-links a { display: block; padding: 9px 14px; color: inherit; text-decoration: none; overflow-wrap: anywhere; white-space: normal; }
 .customer-header :focus-visible, .customer-footer a:focus-visible { outline: 3px solid var(--site-color-brand-dark); outline-offset: 2px; }
 
 /* 案内ページと同じ幅・余白・書体でリンクと著作権表記を揃える。 */
@@ -289,8 +288,8 @@ body > .container {
 }
 @media (max-width: 520px) {
     .customer-header__bar { gap: 8px; }
-    .customer-header nav { gap: 6px; }
-    .customer-header nav .site-button {
+    .customer-header__menu { gap: 6px; }
+    .customer-header__menu .site-button {
         min-height: 38px;
         padding-inline: clamp(6px, 10vw - 28px, 14px);
         border-width: 1px;
@@ -309,7 +308,7 @@ body > .container {
     .customer-footer small { margin-inline-start: 0; }
 }
 @media (max-width: 460px) {
-    .customer-header nav { font-size: 12px; }
+    .customer-header__menu { font-size: 12px; }
 }
 
 /* スマホ表示での共通調整 */
