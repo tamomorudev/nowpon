@@ -61,6 +61,35 @@
 
             <!-- Heading -->
             <div class="sidebar-heading">
+                クーポン管理
+            </div>
+
+            <!-- Nav Item - Tables -->
+            <li class="nav-item {{ request()->is('store/coupon') || request()->is('store/coupon/detail') || request()->is('store/coupon/edit') ? 'active' : '' }}">
+                <a class="nav-link" href="/store/coupon">
+                    <i class="fas fa-fw fa-ticket-alt"></i>
+                    <span>クーポン一覧</span></a>
+            </li>
+
+            <!-- Nav Item - Charts -->
+            <li class="nav-item {{ request()->is('store/coupon/create') ? 'active' : '' }}">
+                <a class="nav-link" href="/store/coupon/create">
+                    <i class="fas fa-fw fa-plus-square"></i>
+                    <span>クーポン登録</span></a>
+            </li>
+
+            <!-- Nav Item - Charts -->
+            <li class="nav-item {{ request()->is('store/coupon/category') ? 'active' : '' }}">
+                <a class="nav-link" href="/store/coupon/category">
+                    <i class="fas fa-fw fa-folder"></i>
+                    <span>分類登録</span></a>
+            </li>
+
+            <!-- Divider -->
+            <hr class="sidebar-divider">
+
+            <!-- Heading -->
+            <div class="sidebar-heading">
                 店舗管理
             </div>
 
@@ -97,92 +126,6 @@
                     </li>
                 @endif
             @endauth
-
-            <!-- Nav Item - Pages Collapse Menu
-            <li class="nav-item">
-
-                <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseTwo"
-                    aria-expanded="true" aria-controls="collapseTwo">
-                    <span>店舗登録</span>
-                </a>
-
-                <div id="collapseTwo" class="collapse" aria-labelledby="headingTwo" data-parent="#accordionSidebar">
-                    <div class="bg-white py-2 collapse-inner rounded">
-                        <h6 class="collapse-header">Custom Components:</h6>
-                        <a class="collapse-item" href="buttons.html">Buttons</a>
-                        <a class="collapse-item" href="cards.html">Cards</a>
-                    </div>
-                </div>
-            </li>-->
-            <!-- Nav Item - Utilities Collapse Menu
-            <li class="nav-item">
-                <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseUtilities"
-                    aria-expanded="true" aria-controls="collapseUtilities">
-                    <i class="fas fa-fw fa-wrench"></i>
-                    <span>Utilities</span>
-                </a>
-                <div id="collapseUtilities" class="collapse" aria-labelledby="headingUtilities"
-                    data-parent="#accordionSidebar">
-                    <div class="bg-white py-2 collapse-inner rounded">
-                        <h6 class="collapse-header">Custom Utilities:</h6>
-                        <a class="collapse-item" href="utilities-color.html">Colors</a>
-                        <a class="collapse-item" href="utilities-border.html">Borders</a>
-                        <a class="collapse-item" href="utilities-animation.html">Animations</a>
-                        <a class="collapse-item" href="utilities-other.html">Other</a>
-                    </div>
-                </div>
-            </li>-->
-
-            <!-- Divider -->
-            <hr class="sidebar-divider">
-
-            <!-- Heading -->
-            <div class="sidebar-heading">
-                クーポン管理
-            </div>
-
-            <!-- Nav Item - Pages Collapse Menu
-            <li class="nav-item">
-                <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapsePages"
-                    aria-expanded="true" aria-controls="collapsePages">
-                    <i class="fas fa-fw fa-folder"></i>
-                    <span>Pages</span>
-                </a>
-                <div id="collapsePages" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
-                    <div class="bg-white py-2 collapse-inner rounded">
-                        <h6 class="collapse-header">Login Screens:</h6>
-                        <a class="collapse-item" href="login.html">Login</a>
-                        <a class="collapse-item" href="register.html">Register</a>
-                        <a class="collapse-item" href="forgot-password.html">Forgot Password</a>
-                        <div class="collapse-divider"></div>
-                        <h6 class="collapse-header">Other Pages:</h6>
-                        <a class="collapse-item" href="404.html">404 Page</a>
-                        <a class="collapse-item" href="blank.html">Blank Page</a>
-                    </div>
-                </div>
-            </li>-->
-
-            <!-- Nav Item - Tables -->
-            <li class="nav-item {{ request()->is('store/coupon') || request()->is('store/coupon/detail') || request()->is('store/coupon/edit') ? 'active' : '' }}">
-                <a class="nav-link" href="/store/coupon">
-                    <i class="fas fa-fw fa-ticket-alt"></i>
-                    <span>クーポン一覧</span></a>
-            </li>
-
-            <!-- Nav Item - Charts -->
-            <li class="nav-item {{ request()->is('store/coupon/create') ? 'active' : '' }}">
-                <a class="nav-link" href="/store/coupon/create">
-                    <i class="fas fa-fw fa-plus-square"></i>
-                    <span>クーポン登録</span></a>
-            </li>
-
-            <!-- Nav Item - Charts -->
-            <li class="nav-item {{ request()->is('store/coupon/category') ? 'active' : '' }}">
-                <a class="nav-link" href="/store/coupon/category">
-                    <i class="fas fa-fw fa-folder"></i>
-                    <span>分類登録</span></a>
-            </li>
-
 
             <!-- Divider -->
             <hr class="sidebar-divider my-0">
@@ -580,7 +523,6 @@
     <script src="{{ asset('js/demo/chart-area-demo.js') }}"></script>
     <script src="{{ asset('js/demo/chart-pie-demo.js') }}"></script>
     */?>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 @stack('js')
 </body>
 </html>

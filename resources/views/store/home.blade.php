@@ -14,6 +14,14 @@
 
         <div class="row mb-4">
             <div class="col-xl-6 col-lg-8">
+                <a href="{{ route('store.coupon.create') }}" class="btn btn-primary">
+                    クーポン作成
+                </a>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-xl-6 col-lg-8">
                 <div class="dashboard-panel h-100">
                     <div class="dashboard-panel-header">
                         @if (isset($sell_coupons) && $sell_coupons)
