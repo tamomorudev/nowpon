@@ -14,6 +14,35 @@
             <h1 class="h3 mb-0 text-gray-800">店舗画像一覧</h1>
         </div>
 
+        <!-- Search Form -->
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <form method="GET" action="{{ route('admin.master.store_images') }}">
+
+                    <div class="form-row">
+
+                        <div class="col-md-3 mb-3">
+                            <label for="company_id">企業ID</label>
+                            <input type="text" name="company_id" id="company_id"
+                                value="{{ request('company_id') }}"
+                                class="form-control">
+                        </div>
+
+                    </div>
+
+                    <div class="form-row mt-2">
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-block">検索</button>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{{ route('admin.master.store_images') }}" class="btn btn-secondary btn-block">クリア</a>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
         <div class="card shadow mb-4">
             <div class="card-body">
                 <div class="table-responsive">
@@ -22,7 +51,6 @@
                             <tr>
                                 <th>店舗名</th>
                                 <th>企業ID</th>
-                                <th>画像タイプ</th>
                                 <th>画像</th>
                                 <th>削除</th>
                             </tr>
@@ -32,19 +60,18 @@
                             <tr>
                                 <td>{{$store->store_name}}</td>
                                 <td>{{$store->company_id}}</td>
-                                <td>店舗</td>
                                 <td>
                                     @if($store->image)
                                         <img width="50" height="50" src="{{ asset('/assets/images/'. $store->image) }}" >
                                     @endif
                                 </td>
                                 <td>
-                                    <form method="POST" action="{{ route('admin.master.store_images_delete') }}">
+                                    <form method="POST" action="{{ route('admin.master.store_images_delete') }}" onsubmit="return confirm('この画像を削除しますか？');">
                                         @csrf
                                         <div>
-                                            <input type="hidden" id="d_type" name="d_type" value="store">
-                                            <input type="hidden" id="id" name="id" value="{{$store->id}}">
-                                            <input type="submit" class="form-control btn btn-danger btn-block" id="" value='削除'>
+                                            <input type="hidden" name="d_type" value="store">
+                                            <input type="hidden" name="id" value="{{ $store->id }}">
+                                            <input type="submit" class="form-control btn btn-danger btn-block" value="削除">
                                         </div>
                                     </form>
                                 </td>

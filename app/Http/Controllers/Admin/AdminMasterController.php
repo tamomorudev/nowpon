@@ -34,20 +34,26 @@ class AdminMasterController extends Controller
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
-    public function store_images()
+    public function store_images(Request $request)
     {
-        $user = Auth::guard('admin_user')->user(); //ユーザー情報
-        $stores = Stores::where('image', '!=', '')->where('image', '!=', null)->select()->paginate(50); //stores情報
-        $coupons = Coupons::where('img_url', '!=', '')->where('img_url', '!=', null)->select()->get();
+        $company_id = $request->input('company_id');
 
-        return view('admin.master.store_images', compact('user', 'stores', 'coupons'));
+        $user = Auth::guard('admin_user')->user(); //ユーザー情報
+
+        $query = Stores::query();
+
+        if ($company_id !== null && $company_id !== '') {
+            $query->where('company_id', $company_id);
+        }
+
+        $stores = $query->where('image', '!=', '')->where('image', '!=', null)->orderByDesc('id')->paginate(50)->withQueryString();
+
+        return view('admin.master.store_images', compact('user', 'stores'));
     }
 
     public function store_images_delete(Request $request)
     {
         $user = Auth::guard('admin_user')->user(); //ユーザー情報
-        $stores = Stores::select()->get(); //stores情報
-        $coupons = Coupons::select()->get();
         $request = $request->all();
 
         if (isset($request['d_type']) && $request['d_type'] == 'store') {
@@ -60,19 +66,6 @@ class AdminMasterController extends Controller
     
                 if ($store_data->image && File::exists('assets/images/'. $store_data->image)) {
                     File::delete('assets/images/'. $store_data->image);
-                }
-            }
-        }
-        if (isset($request['d_type']) && $request['d_type'] == 'coupon') {
-            $coupon_data = Coupons::where('id', $request['id'])->first();
-
-            if ($coupon_data) {
-                $update['img_url'] = '';
-                $update['updated_by'] = $user->id;
-                Coupons::where('id', $coupon_data->id)->update($update);
-    
-                if ($coupon_data->img_url && File::exists('assets/images/'. $coupon_data->img_url)) {
-                    File::delete('assets/images/'. $coupon_data->img_url);
                 }
             }
         }
@@ -81,45 +74,73 @@ class AdminMasterController extends Controller
 
     }
 
-    public function coupon_images()
+    public function coupon_images(Request $request)
     {
-        $user = Auth::guard('admin_user')->user(); //ユーザー情報
-        $stores = Stores::where('image', '!=', '')->where('image', '!=', null)->select()->get(); //stores情報
-        $coupons = Coupons::where('img_url', '!=', '')->where('img_url', '!=', null)->select()->paginate(50);
+        $coupon_code = $request->input('coupon_code');
+        $company_id = $request->input('company_id');
 
-        return view('admin.master.coupon_images', compact('user', 'stores', 'coupons'));
+        $user = Auth::guard('admin_user')->user(); //ユーザー情報
+
+        $query = Coupons::query();
+
+        if ($coupon_code !== null && $coupon_code !== '') {
+            $query->where('coupon_code', $coupon_code);
+        }
+
+        if ($company_id !== null && $company_id !== '') {
+            $query->where('company_id', $company_id);
+        }
+
+        $columns = ['img_url', 'img_url_2', 'img_url_3', 'img_url_4', 'img_url_5'];
+        $query->where(function ($q) use ($columns) {
+            foreach ($columns as $col) {
+                $q->orWhere(function ($sub) use ($col) {
+                    $sub->whereNotNull($col)->where($col, '!=', '');
+                });
+            }
+        });
+
+        $coupons = $query->orderByDesc('id')->paginate(50)->withQueryString();
+
+        return view('admin.master.coupon_images', compact('user', 'coupons'));
     }
 
     public function coupon_images_delete(Request $request)
     {
-        $user = Auth::guard('admin_user')->user(); //ユーザー情報
+        $validated = $request->validate([
+            'd_type' => ['required', 'in:store,coupon'],
+            'id' => ['required', 'integer'],
+            'img_column' => ['nullable', 'string'],
+        ]);
+        $admin = Auth::guard('admin_user')->user(); //ユーザー情報
         $stores = Stores::select()->get(); //stores情報
         $coupons = Coupons::select()->get();
         $request = $request->all();
 
-        if (isset($request['d_type']) && $request['d_type'] == 'store') {
-            $store_data = Stores::where('id', $request['id'])->first();
+        $allowedCouponColumns = ['img_url', 'img_url_2', 'img_url_3', 'img_url_4', 'img_url_5'];
 
-            if ($store_data) {
-                $update['image'] = '';
-                $update['updated_by'] = $user->id;
-                Stores::where('id', $store_data->id)->update($update);
-    
-                if ($store_data->image && File::exists('assets/images/'. $store_data->image)) {
-                    File::delete('assets/images/'. $store_data->image);
-                }
+        if ($validated['d_type'] === 'coupon') {
+            $column = $validated['img_column'] ?? 'img_url';
+
+            if (!in_array($column, $allowedCouponColumns, true)) {
+                abort(400, '不正な画像カラムです。');
             }
-        }
-        if (isset($request['d_type']) && $request['d_type'] == 'coupon') {
-            $coupon_data = Coupons::where('id', $request['id'])->first();
 
-            if ($coupon_data) {
-                $update['img_url'] = '';
-                $update['updated_by'] = $user->id;
-                Coupons::where('id', $coupon_data->id)->update($update);
-    
-                if ($coupon_data->img_url && File::exists('assets/images/'. $coupon_data->img_url)) {
-                    File::delete('assets/images/'. $coupon_data->img_url);
+            $couponData = Coupons::find($validated['id']);
+
+            if ($couponData) {
+                $oldImage = $couponData->{$column};
+
+                $couponData->update([
+                    $column => '',
+                    'updated_by' => $admin->id,
+                ]);
+
+                if ($oldImage) {
+                    $path = public_path('assets/images/' . basename($oldImage));
+                    if (File::exists($path)) {
+                        File::delete($path);
+                    }
                 }
             }
         }
