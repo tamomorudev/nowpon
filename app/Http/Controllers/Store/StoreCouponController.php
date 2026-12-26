@@ -82,9 +82,21 @@ class StoreCouponController extends Controller
                         return false;
                     }
                 }
+                //クーポン番号重複チェック
+                $check_code = false;
+                for ($check = 0; $check < 100; $check++) {
+                    $create_coupon_code = 'CP'.random_int(1000000, 9999999);
+                    if (!Coupons::where('coupon_code', $create_coupon_code)->lockForUpdate()->exists()) {
+                        $check_code = true;
+                        break;
+                    }
+                }
+                if (!$check_code) {
+                    throw new \RuntimeException('クーポンコードの発番に失敗しました。');
+                }
                 return Coupons::create($values + $images + [
                     'company_id' => $user->company_id,
-                    'coupon_code' => 'CP'.random_int(100000, 999999),
+                    'coupon_code' => $create_coupon_code,
                     'created_by' => $user->id,
                 ])->exists;
             });
