@@ -135,6 +135,7 @@ Route::group(['prefix' => 'admin'], function () {
         // ユーザー
         Route::get('/user', 'App\Http\Controllers\Admin\AdminUserController@index')->name('admin.user.index');
         Route::get('/user/detail', 'App\Http\Controllers\Admin\AdminUserController@detail')->name('admin.user.detail');
+        Route::post('/user/status', 'App\Http\Controllers\Admin\AdminUserController@updateStatus')->name('admin.user.status');
 
         // お知らせ
         Route::get('/information', 'App\Http\Controllers\Admin\AdminInformationController@index')->name('admin.information.index');

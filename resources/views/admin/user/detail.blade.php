@@ -6,6 +6,10 @@
 
 @section('content')
 
+@php
+    $isBlocked = (int) $user_data->status === 1;
+@endphp
+
 <!-- Begin Page Content -->
 <div class="container-fluid">
 
@@ -28,11 +32,28 @@
                         <td>{{ $user_data->id }}</td>
                     </tr>
                     <tr>
+                        <th class="bg-light">ステータス</th>
+                        <td>
+                            <span class="badge {{ $isBlocked ? 'badge-danger' : 'badge-success' }} mr-3">
+                                {{ $isBlocked ? 'ブロック' : '正常' }}
+                            </span>
+                            <form action="{{ route('admin.user.status') }}" method="POST" class="d-inline"
+                                onsubmit="return confirm('{{ $isBlocked ? 'ブロックを解除しますか?' : 'このユーザーをブロックしますか?' }}');">
+                                @csrf
+                                <input type="hidden" name="id" value="{{ $user_data->id }}">
+                                <input type="hidden" name="status" value="{{ $isBlocked ? 0 : 1 }}">
+                                <button type="submit" class="btn btn-sm {{ $isBlocked ? 'btn-outline-success' : 'btn-outline-danger' }}">
+                                    {{ $isBlocked ? 'ブロックを解除' : 'ブロックする' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr>
                         <th class="bg-light">ユーザー名</th>
                         <td>{{ $user_data->name }}</td>
                     </tr>
                     <tr>
-                        <th class="bg-light">ユーザー名</th>
+                        <th class="bg-light">ニックネーム</th>
                         <td>{{ $user_data->nickname }}</td>
                     </tr>
                     <tr>
@@ -72,7 +93,6 @@
 
         </div>
     </div>
-
 </div>
 @endsection
 

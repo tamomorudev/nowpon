@@ -117,7 +117,7 @@ class AdminShopController extends Controller
                     //company_id生成
                     $company_id = null;
                     for ($i = 0; $i < 20; $i++) {
-                        $check_candidate = random_int(1, 99999);
+                        $check_candidate = random_int(10000, 99999);
 
                         if (!StoreUser::withoutGlobalScopes()->where('company_id', $check_candidate)->exists()) {
                             $company_id = $check_candidate;

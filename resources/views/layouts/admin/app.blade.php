@@ -31,6 +31,8 @@
 }
 </style>
 
+<link rel="stylesheet" href="{{ asset('css/store/dashboard.css') }}">
+
 </head>
 <body>
     <!-- Page Wrapper -->
@@ -551,6 +553,7 @@
 
     <!-- Custom scripts for all pages-->
     <script src="{{ asset('js/sb-admin-2.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
     <!-- Page level plugins -->
     <?php /*<script src="vendor/chart.js/Chart.min.js"></script>

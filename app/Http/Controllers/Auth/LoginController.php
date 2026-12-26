@@ -35,19 +35,27 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
+        $loggedIn = Auth::guard('web')->attemptWhen(
+            $this->credentials($request),
+            fn ($user) => (int) $user->status !== 1,
+            $request->boolean('remember')
+        );
+
         $this->validateLogin($request);
 
-        if (Auth::guard('web')->attempt($this->credentials($request), $request->boolean('remember'))) {
-            // 店舗・管理者と共有する戻り先は一度だけ取り出し、マイエリアと購入確認に限って条件を引き継ぐ。
-            $intended = $request->session()->pull('url.intended', '');
-            $page = Str::before($intended, '?');
-            parse_str((string) parse_url($intended, PHP_URL_QUERY), $params);
-            if (($page === route('couponlist') && ($params['search'] ?? '') === 'area')
-                || ($page === route('checkout') && !empty($params['cid']))) {
-                return redirect($intended);
-            }
+        if ($loggedIn) {
+            if (Auth::guard('web')->attempt($this->credentials($request), $request->boolean('remember'))) {
+                // 店舗・管理者と共有する戻り先は一度だけ取り出し、マイエリアと購入確認に限って条件を引き継ぐ。
+                $intended = $request->session()->pull('url.intended', '');
+                $page = Str::before($intended, '?');
+                parse_str((string) parse_url($intended, PHP_URL_QUERY), $params);
+                if (($page === route('couponlist') && ($params['search'] ?? '') === 'area')
+                    || ($page === route('checkout') && !empty($params['cid']))) {
+                    return redirect($intended);
+                }
 
-            return redirect('/');
+                return redirect('/');
+            }
         }
 
         return back()->withInput($request->only('email', 'remember'))->withErrors([
